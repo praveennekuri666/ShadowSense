@@ -1,0 +1,14 @@
+# Wokwi project config for the wokwi-cli / VS Code simulator.
+#
+# The Wokwi web editor (wokwi.com) does NOT read this file: it compiles
+# sketch.ino in the browser. This file is only for running the same diagram
+# headless with wokwi-cli, which needs a prebuilt firmware image.
+#
+# Paths are relative to this file. Build the image from this folder first:
+# see "Run it headless" in README.md. arduino-cli names the artifacts after
+# the sketch folder, hence "shadowssense".
+
+[wokwi]
+version = 1
+firmware = 'build/shadowssense.ino.bin'
+elf = 'build/shadowssense.ino.elf'

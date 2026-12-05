@@ -1,0 +1,73 @@
+name: verify
+
+# Runs the same command the project treats as the definition of "it works":
+#   python tools/verify.py
+# That is the 122-check pytest suite plus the scripted 60 s simulation.
+#
+# Firmware compilation is not part of this job. It needs arduino-cli, the
+# esp32 core and DFRobot_HumanDetection; run `python tools/verify.py --firmware`
+# on a machine that has them, or add the optional job at the bottom.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  software:
+    # Windows, not Ubuntu: the project targets Windows (PowerShell toast,
+    # winsound chime, COM ports). Testing on the OS it ships to is the
+    # honest choice even though it is slower.
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Verify (tests + simulation)
+        run: python tools/verify.py
+
+      # Keep the pytest output even when the step above fails, so a red run
+      # tells you which check broke instead of only "process exited 1".
+      - name: Upload verification output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-output
+          path: |
+            .pytest_cache/v/cache/lastfailed
+          if-no-files-found: ignore
+
+# Optional, manual-only firmware job. Enable it once the toolchain steps are
+# pinned; until then a skip is honest and a fake pass is not.
+#
+#  firmware:
+#    runs-on: windows-latest
+#    if: github.event_name == 'workflow_dispatch'
+#    steps:
+#      - uses: actions/checkout@v4
+#      - uses: arduino/setup-arduino-cli@v2
+#      - run: |
+#          arduino-cli core update-index
+#          arduino-cli core install esp32:esp32@3.3.12
+#          arduino-cli lib install --git-url https://github.com/DFRobot/DFRobot_HumanDetection
+#      - uses: actions/setup-python@v5
+#        with:
+#          python-version: "3.13"
+#      - run: python tools/verify.py --firmware

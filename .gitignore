@@ -1,0 +1,21 @@
+# environment
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# streamlit local state -- credentials must never be committed
+.streamlit/credentials.toml
+
+# generated data: recordings are large and machine-specific
+dataset/*.csv
+dataset/models/
+dataset/sessions/
+dataset/*.joblib
+
+# keep the folders
+!dataset/.gitkeep
+
+# wokwi build output and captured serial logs
+simulation/wokwi/build/
+simulation/wokwi/*.log
