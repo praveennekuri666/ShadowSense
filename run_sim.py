@@ -21,6 +21,42 @@ from software.pipeline import Engine
 from software.sources import Simulator
 
 
+class VirtualClock:
+    """Monotonic clock that only moves when the runner says so.
+
+    The simulator normally reads the wall clock, which is right for a live
+    dashboard and wrong for a pass/fail gate: on a loaded machine the poll
+    interval drifts past CONFIRM_SEC and the same script fails. Advancing time
+    by hand makes the run reproducible.
+    """
+
+    def __init__(self) -> None:
+        self._t = 0.0
+
+    def __call__(self) -> float:
+        return self._t
+
+    def advance(self, seconds: float) -> None:
+        self._t += seconds
+
+
+def _print_decision(decision, sim: Simulator) -> None:
+    t_rel = decision.ts - sim.t0
+    mark = {
+        State.NORMAL: " .",
+        State.CANDIDATE: " ?",
+        State.CONFIRMED: " !",
+        State.UNCERTAIN: " ~",
+    }[decision.state]
+    latency = f"{decision.latency_s:.1f}s" if decision.latency_s is not None else "-"
+    print(
+        f"{t_rel:6.1f}s {mark} {decision.state.value:<9} "
+        f"p={decision.evidence.csi_prob:4.2f} "
+        f"radar_fall={int(decision.evidence.radar_fall)} "
+        f"lat={latency:<5} {decision.reason}"
+    )
+
+
 def _segments(sim: Simulator) -> list[tuple[str, float, float]]:
     out: list[tuple[str, float, float]] = []
     t = 0.0
@@ -35,9 +71,16 @@ def main() -> int:
     parser.add_argument("--seconds", type=float, default=0.0, help="0 = one scenario cycle")
     parser.add_argument("--accel", type=float, default=1.0, help="speed multiplier")
     parser.add_argument("--no-log", action="store_true", help="skip CSV logging")
+    parser.add_argument(
+        "--deterministic",
+        action="store_true",
+        help="advance simulated time in fixed steps instead of the wall clock "
+        "(same packets every run; used by tools/verify.py)",
+    )
     args = parser.parse_args()
 
-    sim = Simulator(acceleration=args.accel)
+    clock = VirtualClock() if args.deterministic else None
+    sim = Simulator(acceleration=args.accel, clock=clock)
     engine = Engine(source=sim, use_logger=not args.no_log)
     duration = args.seconds or sim.total
     segments = _segments(sim)
@@ -47,30 +90,28 @@ def main() -> int:
     print("-" * 66)
 
     decisions = []
-    started = time.monotonic()
-    try:
-        while (time.monotonic() - started) * args.accel < duration:
-            for decision in engine.poll():
-                decisions.append(decision)
-                t_rel = decision.ts - sim.t0
-                mark = {
-                    State.NORMAL: " .",
-                    State.CANDIDATE: " ?",
-                    State.CONFIRMED: " !",
-                    State.UNCERTAIN: " ~",
-                }[decision.state]
-                latency = (
-                    f"{decision.latency_s:.1f}s" if decision.latency_s is not None else "-"
-                )
-                print(
-                    f"{t_rel:6.1f}s {mark} {decision.state.value:<9} "
-                    f"p={decision.evidence.csi_prob:4.2f} "
-                    f"radar_fall={int(decision.evidence.radar_fall)} "
-                    f"lat={latency:<5} {decision.reason}"
-                )
-            time.sleep(0.1)
-    except KeyboardInterrupt:
-        print("\ninterrupted")
+
+    def handle(found) -> None:
+        for decision in found:
+            decisions.append(decision)
+            _print_decision(decision, sim)
+
+    if clock is not None:
+        # 0.05 s of simulated time per poll: forty times finer than
+        # CONFIRM_SEC, so the fusion state machine sees every window boundary
+        # regardless of how busy the machine is.
+        step = 0.05
+        for _ in range(max(1, int(round(duration / step)))):
+            clock.advance(step / args.accel)
+            handle(engine.poll())
+    else:
+        started = time.monotonic()
+        try:
+            while (time.monotonic() - started) * args.accel < duration:
+                handle(engine.poll())
+                time.sleep(0.1)
+        except KeyboardInterrupt:
+            print("\ninterrupted")
 
     snap = engine.snapshot()
     print("-" * 66)

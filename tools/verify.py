@@ -69,7 +69,13 @@ def _find_cli() -> str | None:
 
 def verify_software() -> bool:
     ok = _run([_python(), "-m", "pytest", "tests", "-q"], "tests")
-    ok = _run([_python(), "run_sim.py", "--accel", "20", "--no-log"], "simulation") and ok
+    ok = (
+        _run(
+            [_python(), "run_sim.py", "--accel", "20", "--no-log", "--deterministic"],
+            "simulation",
+        )
+        and ok
+    )
     return ok
 
 

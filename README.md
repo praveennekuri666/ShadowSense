@@ -41,6 +41,7 @@ including the gaps, is in `docs/prd-compliance.md`.
 .\.venv\Scripts\python.exe tools\verify.py      # tests + simulation, one command
 .\.venv\Scripts\python.exe run_sim.py           # headless, one 62 s scenario
 .\.venv\Scripts\python.exe run_sim.py --accel 8 # same, faster
+.\.venv\Scripts\python.exe run_sim.py --accel 20 --deterministic  # same packets every run
 .\.venv\Scripts\python.exe -m streamlit run dashboard/app.py     # synthetic demo interface
 .\.venv\Scripts\python.exe -m streamlit run dashboard/monitor.py # live pipeline view
 
@@ -92,6 +93,11 @@ pull request — 122 checks plus the scripted simulation — on `windows-latest`
 with Python 3.13, the same OS the project ships to. Firmware compilation stays
 manual (`tools/verify.py --firmware`) until the `arduino-cli` steps are pinned:
 a skipped firmware step is honest, a fake pass is not.
+
+The simulation step runs with `--deterministic`: a virtual clock advances
+simulated time in fixed 0.05 s steps instead of reading the wall clock. Without
+it, a busy machine can drift the poll interval past `CONFIRM_SEC` and fail the
+same script that passed a minute earlier — a flaky gate is not a gate.
 
 ## Layout
 

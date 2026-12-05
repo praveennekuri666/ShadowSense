@@ -14,6 +14,7 @@ import math
 import queue
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -91,12 +92,16 @@ class Simulator:
         acceleration: float = 1.0,
         seed: int = 7,
         nsubs: int = config.CSI_SUBCARRIERS,
+        clock: Callable[[], float] | None = None,
     ) -> None:
         self.scenario = scenario or SCENARIO
         self.acceleration = max(0.1, acceleration)
         self.total = sum(d for _, d in self.scenario)
         self.nsubs = nsubs
-        self.t0 = time.monotonic()
+        # A wall clock is right for the dashboards; run_sim.py passes a virtual
+        # one so the same script produces the same packets on every machine.
+        self._clock = clock or time.monotonic
+        self.t0 = self._clock()
         self._next_csi = 0.0
         self._next_radar = 0.0
         self._rng = np.random.default_rng(seed)
@@ -113,7 +118,7 @@ class Simulator:
 
     @property
     def position(self) -> tuple[str, float]:
-        return self._state_at((time.monotonic() - self.t0) * self.acceleration)
+        return self._state_at((self._clock() - self.t0) * self.acceleration)
 
     # -- packet generation -------------------------------------------------
     def _csi(self, t: float) -> CsiPacket:
@@ -149,7 +154,7 @@ class Simulator:
         )
 
     def read(self) -> tuple[list[CsiPacket], list[RadarPacket]]:
-        now = (time.monotonic() - self.t0) * self.acceleration
+        now = (self._clock() - self.t0) * self.acceleration
         csi: list[CsiPacket] = []
         radar: list[RadarPacket] = []
         step = 1.0 / config.CSI_RATE_HZ
