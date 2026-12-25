@@ -16,6 +16,12 @@ and that has to be measured before it is stated.
 This is an engineering demonstrator. It is not a medical device and must not be
 used as one.
 
+## Author
+
+**Nekuri Praveen Satyam Babu** ([@praveennekuri666](https://github.com/praveennekuri666))
+
+Project author and maintainer.
+
 ## Status
 
 | Part | State |
