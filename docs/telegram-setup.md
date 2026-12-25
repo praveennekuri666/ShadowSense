@@ -1,7 +1,7 @@
 # Telegram and Windows alerts
 
-The alert stack has three channels. Two are software-only and need no hardware
-buzzer:
+The host alert stack has three channels; none of them needs the optional
+receiver board B red LED / active buzzer on GPIO 6 (`docs/wiring.md`, "Alerts"):
 
 | Channel | Where it runs | Needs |
 |---|---|---|

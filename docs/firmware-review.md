@@ -4,9 +4,20 @@ Scope: `firmware/transmitter`, `firmware/receiver`, `firmware/receiver_merged`,
 `firmware/radar_bridge`, read against Espressif's `esp-csi` reference and the
 ESP-IDF 5.x CSI API (Arduino ESP32 core 3.3.12).
 
-Status: **findings only, not yet applied.** The baseline firmware compiles:
-all four sketches pass `arduino-cli 1.6.0` with ESP32 core 3.3.12. Nothing here
-has run on hardware, and none of the fixes below have been compiled yet.
+Status: **findings only, not yet applied.** All six sketches compile clean with
+`arduino-cli` 1.6.1 / ESP32 core 3.3.12 (2026-12-25):
+`firmware/transmitter`, `firmware/receiver`, `firmware/receiver_merged` and
+`firmware/radar_bridge` (ESP32-S3), plus `firmware/radar_bridge_wifi` (classic
+ESP32 ceiling radar node, Wi-Fi UDP 5556) and `firmware/radar_bridge_bt`
+(classic ESP32, Bluetooth Classic SPP; its `SerialBT.setPin` call needed the
+two-argument, after-`begin()` form). The UDP 5556 relay in
+`firmware/receiver_merged` and the host→board `ALERT` frame parser / GPIO 6 red
+LED / active buzzer output in `firmware/receiver` and
+`firmware/receiver_merged` (3 s heartbeat timeout, active only while the host
+monitor sends ON frames) are included in that compile. Nothing here has run on
+hardware, and none of the fixes below have been compiled yet.
+`tools/verify.py --firmware` builds both classic-ESP32 ceiling sketches with
+FQBN `esp32:esp32:esp32`, so six sketches in total.
 
 Severity is about data quality, not crashes. A CSI bug that silently changes
 the subcarrier count is worse than one that panics, because the model trains on

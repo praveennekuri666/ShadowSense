@@ -13,6 +13,8 @@ CSI   : <I b b B>  ts_ms u32, rssi i8, noise_floor i8, nsubs u8,
                     then nsubs * (imag i8, real i8)  -- ESP-IDF byte order
 RADAR : <I B B B>  ts_ms u32, presence u8, fall u8, motion u8 (0-255)
 STATUS: ascii text, e.g. b"csi ready nsubs=64"
+ALERT : <B>        state u8 (1 = on, 0 = off) -- host -> board B only;
+                    drives GPIO6 red LED / active buzzer on receiver boards
 """
 
 from __future__ import annotations
@@ -28,6 +30,10 @@ MAX_PAYLOAD = 1024
 TYPE_CSI = 0x01
 TYPE_RADAR = 0x02
 TYPE_STATUS = 0x03
+TYPE_ALERT = 0x04
+
+ALERT_OFF = 0
+ALERT_ON = 1
 
 _HEADER = struct.Struct("<BHH")
 _CRC = struct.Struct("<H")
@@ -78,6 +84,18 @@ def encode_radar(
         ts_ms & 0xFFFFFFFF, int(presence), int(fall), max(0, min(255, motion))
     )
     return encode_frame(TYPE_RADAR, payload, seq)
+
+
+def encode_alert(on: bool, seq: int = 0) -> bytes:
+    """Host -> board B command: turn the GPIO6 red LED / buzzer output on or off."""
+    return encode_frame(TYPE_ALERT, bytes([ALERT_ON if on else ALERT_OFF]), seq)
+
+
+def decode_alert(payload: bytes) -> bool:
+    """Decode the 1-byte ALERT payload. Returns True when the alert is on."""
+    if len(payload) != 1:
+        raise ValueError("alert payload must be exactly 1 byte")
+    return payload[0] != ALERT_OFF
 
 
 @dataclass

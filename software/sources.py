@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 import queue
+import socket
 import threading
 import time
 from collections.abc import Callable
@@ -21,6 +22,43 @@ import numpy as np
 
 import config
 from software import protocol
+
+# Option H: the ceiling classic ESP32 (firmware/radar_bridge_bt) sends each
+# 16-byte radar frame over Bluetooth Classic SPP. Windows exposes the paired
+# device as an outgoing COM port, which SerialSource opens like any other serial
+# radar port -- no special handling is needed here.
+#
+# Option C: a ceiling ESP32 (firmware/radar_bridge_wifi) broadcasts each
+# 16-byte radar frame on UDP 5556. The monitor accepts it either through a
+# receiver board (receiver_merged relays it over USB) or directly on the laptop.
+UDP_RADAR_PORT = 5556
+UDP_RADAR_PREFIX = "udp:"
+
+
+def udp_radar_address(port: int = UDP_RADAR_PORT) -> str:
+    """The Radar port box value that means "listen for Wi-Fi radar frames"."""
+    return f"{UDP_RADAR_PREFIX}{port}"
+
+
+def parse_radar_udp_port(radar_port: str | int | None) -> int | None:
+    """Return the UDP port when ``radar_port`` is ``udp:PORT``, else None.
+
+    Plain serial ports (``COM5``, ``/dev/ttyUSB0``) return None. ``udp`` without
+    a number means the default port 5556.
+    """
+    if radar_port is None:
+        return None
+    if isinstance(radar_port, int):
+        port = radar_port
+    else:
+        text = str(radar_port).strip().lower()
+        if not (text == "udp" or text.startswith(UDP_RADAR_PREFIX)):
+            return None
+        raw = text[len(UDP_RADAR_PREFIX) :] if text.startswith(UDP_RADAR_PREFIX) else ""
+        port = int(raw) if raw else UDP_RADAR_PORT
+    if not 1 <= port <= 65535:
+        raise ValueError(f"UDP radar port out of range: {port}")
+    return port
 
 
 @dataclass
@@ -179,42 +217,102 @@ class Simulator:
 # Hardware
 # --------------------------------------------------------------------------
 class SerialSource:
-    """Reads one CSI port and (optionally) one radar port in background threads."""
+    """Reads CSI / radar from serial ports and/or radar from a UDP port.
+
+    ``radar_port`` is a serial port name (the Option H Bluetooth outgoing COM
+    port is just a serial port name), ``udp:5556`` (see
+    :func:`udp_radar_address`), or None. In the UDP case no serial radar port is
+    opened; radar frames arrive directly from the ceiling ESP32.
+
+    Board B's red LED / buzzer is driven by host -> board ALERT frames written
+    on the CSI serial port (the receiver board's USB cable, Option H, B or C).
+    """
+
+    ALERT_HEARTBEAT_S = 1.0
 
     def __init__(
         self,
         csi_port: str | None = None,
         radar_port: str | None = None,
         baud: int = config.SERIAL_BAUD,
+        radar_udp_port: int | None = None,
     ) -> None:
-        import serial  # imported here so the simulator works without pyserial
-
-        self._serial = serial
         self._queue: queue.Queue[tuple[str, object]] = queue.Queue(maxsize=20000)
         self._stop = threading.Event()
         self._threads: list[threading.Thread] = []
         self.decoders: dict[str, protocol.FrameDecoder] = {}
         self.errors: list[str] = []
+        self._csi_serial = None
+        self._write_lock = threading.Lock()
+        self._alert_seq = 0
+        self._alert_on = False
+        self._alert_sent_at = 0.0
+
+        udp_port = radar_udp_port if radar_udp_port is not None else parse_radar_udp_port(radar_port)
+        if udp_port is not None:
+            radar_port = None  # the Wi-Fi radar replaces the serial radar port
 
         for kind, port in (("csi", csi_port), ("radar", radar_port)):
-            if not port:
+            if not port or str(port).strip().lower() == "none":
                 continue
             try:
+                import serial  # imported lazily so radar-only UDP needs no pyserial
+
                 ser = serial.Serial(port, baud, timeout=config.SERIAL_READ_TIMEOUT_S)
             except Exception as exc:  # noqa: BLE001 - surfaced in the UI
                 self.errors.append(f"{port}: {exc}")
                 continue
             self.decoders[kind] = protocol.FrameDecoder()
-            thread = threading.Thread(
-                target=self._reader, args=(ser, kind), daemon=True
-            )
+            if kind == "csi":
+                self._csi_serial = ser
+            thread = threading.Thread(target=self._reader, args=(ser, kind), daemon=True)
             thread.start()
             self._threads.append(thread)
 
+        if udp_port is not None:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            try:
+                sock.bind(("0.0.0.0", int(udp_port)))
+                sock.settimeout(0.5)
+            except OSError as exc:
+                self.errors.append(f"udp:{udp_port}: {exc}")
+                sock.close()
+            else:
+                self.decoders["radar"] = protocol.FrameDecoder()
+                thread = threading.Thread(target=self._udp_reader, args=(sock, "radar"), daemon=True)
+                thread.start()
+                self._threads.append(thread)
+
         if not self.decoders:
             raise RuntimeError(
-                "no serial port opened: " + ("; ".join(self.errors) or "none selected")
+                "no input opened: " + ("; ".join(self.errors) or "none selected")
             )
+
+    def _publish(self, decoder: protocol.FrameDecoder, data: bytes, kind: str, now: float) -> None:
+        for msg_type, payload in decoder.feed(data):
+            try:
+                if msg_type == protocol.TYPE_CSI:
+                    frame = protocol.decode_csi(payload)
+                    self._queue.put_nowait(
+                        ("csi", CsiPacket(ts=now, amp=frame.amp, rssi=frame.rssi))
+                    )
+                elif msg_type == protocol.TYPE_RADAR:
+                    frame = protocol.decode_radar(payload)
+                    self._queue.put_nowait(
+                        (
+                            "radar",
+                            RadarPacket(
+                                ts=now,
+                                presence=frame.presence,
+                                fall=frame.fall,
+                                motion=frame.motion,
+                            ),
+                        )
+                    )
+            except queue.Full:
+                continue
+            except Exception:  # noqa: BLE001 - one bad frame must not kill the stream
+                continue
 
     def _reader(self, ser, kind: str) -> None:
         decoder = self.decoders[kind]
@@ -226,29 +324,56 @@ class SerialSource:
                 break
             if not data:
                 continue
-            now = time.monotonic()
-            for msg_type, payload in decoder.feed(data):
+            self._publish(decoder, data, kind, time.monotonic())
+
+    def _udp_reader(self, sock: socket.socket, kind: str) -> None:
+        decoder = self.decoders[kind]
+        try:
+            while not self._stop.is_set():
                 try:
-                    if msg_type == protocol.TYPE_CSI:
-                        frame = protocol.decode_csi(payload)
-                        self._queue.put_nowait(
-                            ("csi", CsiPacket(ts=now, amp=frame.amp, rssi=frame.rssi))
-                        )
-                    elif msg_type == protocol.TYPE_RADAR:
-                        frame = protocol.decode_radar(payload)
-                        self._queue.put_nowait(
-                            (
-                                "radar",
-                                RadarPacket(
-                                    ts=now,
-                                    presence=frame.presence,
-                                    fall=frame.fall,
-                                    motion=frame.motion,
-                                ),
-                            )
-                        )
-                except Exception:  # noqa: BLE001 - one bad frame must not kill the stream
+                    data, _address = sock.recvfrom(2048)
+                except socket.timeout:
                     continue
+                except OSError as exc:
+                    if not self._stop.is_set():
+                        self.errors.append(f"{kind} udp: {exc}")
+                    break
+                if data:
+                    self._publish(decoder, data, kind, time.monotonic())
+        finally:
+            try:
+                sock.close()
+            except OSError:
+                pass
+
+    def set_board_alert(self, on: bool, now: float | None = None) -> bool:
+        """Ask board B to turn its GPIO6 red LED / buzzer output on or off.
+
+        Returns True when a frame was actually written. The command goes only
+        on the CSI serial port (board B's USB cable). While on, the same ON
+        frame is re-sent at most once per ``ALERT_HEARTBEAT_S`` as a heartbeat;
+        board B also times out on its own if the host stops sending. A no-op
+        when no CSI serial port is open (simulated run, or a missing board).
+        """
+        ser = self._csi_serial
+        if ser is None:
+            return False
+        want = bool(on)
+        stamp = time.monotonic() if now is None else float(now)
+        with self._write_lock:
+            if want == self._alert_on:
+                if not want or (stamp - self._alert_sent_at) < self.ALERT_HEARTBEAT_S:
+                    return False
+            self._alert_seq = (self._alert_seq + 1) & 0xFFFF
+            frame = protocol.encode_alert(want, seq=self._alert_seq)
+            try:
+                ser.write(frame)
+            except Exception as exc:  # noqa: BLE001 - a dead port must not crash the alarm
+                self.errors.append(f"alert: {exc}")
+                return False
+            self._alert_on = want
+            self._alert_sent_at = stamp
+            return True
 
     def read(self) -> tuple[list[CsiPacket], list[RadarPacket]]:
         csi: list[CsiPacket] = []
@@ -265,6 +390,8 @@ class SerialSource:
         return csi, radar
 
     def close(self) -> None:
+        # Best effort: release the board's LED/buzzer when the session closes.
+        self.set_board_alert(False)
         self._stop.set()
 
     @property

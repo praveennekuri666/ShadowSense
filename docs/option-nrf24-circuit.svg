@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1390" viewBox="0 0 1600 1390">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker></defs>
+<rect width="1600" height="1390" fill="#ffffff"/>
+<text x="60.0" y="56.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="30" fill="#0f172a" font-weight="700" text-anchor="start">Option F — nRF24L01+ transparent serial link (circuit)</text>
+<text x="60.0" y="88.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" fill="#475569" font-weight="400" text-anchor="start">A UART–nRF24 adapter at each end turns the SPI radio into a transparent serial link. 3.3 V only, 2.4 GHz, one 32-byte packet fits a 16-byte AA 55 frame.</text>
+<rect x="60" y="125" width="360" height="118" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
+<text x="80.0" y="156.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14.5" fill="#0f172a" font-weight="700" text-anchor="start">BOARD A — transmitter (Wi-Fi AP)</text>
+<text x="80.0" y="180.0" font-family="Cascadia Mono, Consolas, monospace" font-size="11.5" fill="#475569" font-weight="400" text-anchor="start">transmitter.ino · ShadowSense-AP · ch 6</text>
+<text x="80.0" y="200.0" font-family="Cascadia Mono, Consolas, monospace" font-size="11.5" fill="#475569" font-weight="400" text-anchor="start">192.168.4.1 · WPA2 · max 4 stations</text>
+<text x="80.0" y="224.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">USB power bank — no jumper wires, unchanged</text>
+<rect x="1130" y="120" width="430" height="274" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
+<text x="1150.0" y="150.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" fill="#0f172a" font-weight="700" text-anchor="start">WHAT YOU NEED</text>
+<text x="1150.0" y="178.0" font-family="Cascadia Mono, Consolas, monospace" font-size="12.4" fill="#475569" font-weight="400" text-anchor="start">2 × ESP32-S3-DevKitC-1 (board A, board B)</text>
+<text x="1150.0" y="201.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12.4" fill="#475569" font-weight="400" text-anchor="start">1 × DFRobot C1001 radar (SEN0623)</text>
+<text x="1150.0" y="225.0" font-family="Cascadia Mono, Consolas, monospace" font-size="12.4" fill="#475569" font-weight="400" text-anchor="start">2 × UART–nRF24 adapter + nRF24L01+ PA+LNA</text>
+<text x="1150.0" y="248.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12.4" fill="#475569" font-weight="400" text-anchor="start">2 × SMA whip antennas (PA+LNA version)</text>
+<text x="1150.0" y="272.0" font-family="Cascadia Mono, Consolas, monospace" font-size="12.4" fill="#475569" font-weight="400" text-anchor="start">1 × 3.3 V regulator (AMS1117-3.3 / buck)</text>
+<text x="1150.0" y="295.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12.4" fill="#475569" font-weight="400" text-anchor="start">1 × USB power bank → radar + regulator</text>
+<text x="1150.0" y="319.0" font-family="Cascadia Mono, Consolas, monospace" font-size="12.4" fill="#475569" font-weight="400" text-anchor="start">1 × USB power bank → board A + USB cable → laptop</text>
+<text x="1150.0" y="348.5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">Bare 8-pin SPI nRF24 ≠ serial module</text>
+<text x="1150.0" y="366.5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">3.3 V only on VCC · 10–100 µF at each module</text>
+<rect x="60" y="282" width="740" height="530" rx="16" fill="#fbfcfe" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text x="82.0" y="310.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" fill="#64748b" font-weight="700" text-anchor="start">RADAR END — ceiling-mounted with the radar (power bank + radio #1)</text>
+<rect x="80" y="322" width="296" height="94" rx="10" fill="#0f172a" stroke="none" stroke-width="0"/>
+<rect x="90" y="331" width="276" height="76" rx="5" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="104.0" y="353.0" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#e2e8f0" font-weight="600" text-anchor="start">USB POWER BANK — 5 V</text>
+<text x="104.0" y="372.0" font-family="Cascadia Mono, Consolas, monospace" font-size="10.6" fill="#94a3b8" font-weight="400" text-anchor="start">5 V → radar VIN + regulator IN</text>
+<text x="104.0" y="390.0" font-family="Cascadia Mono, Consolas, monospace" font-size="10.6" fill="#94a3b8" font-weight="400" text-anchor="start">radar ≤ 100 mA · regulator ≥ 300 mA</text>
+<rect x="398" y="322" width="250" height="94" rx="10" fill="#f0fdf4" stroke="#22c55e" stroke-width="1.6"/>
+<text x="416.0" y="347.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.4" fill="#0f172a" font-weight="700" text-anchor="start">3.3 V REGULATOR — AMS1117</text>
+<text x="416.0" y="367.0" font-family="Cascadia Mono, Consolas, monospace" font-size="10.6" fill="#475569" font-weight="400" text-anchor="start">IN ← 5 V · OUT → nRF24 #1 VCC</text>
+<text x="416.0" y="384.0" font-family="Cascadia Mono, Consolas, monospace" font-size="10.6" fill="#475569" font-weight="400" text-anchor="start">100 µF across VCC/GND</text>
+<text x="416.0" y="401.0" font-family="Cascadia Mono, Consolas, monospace" font-size="10.6" fill="#b91c1c" font-weight="600" text-anchor="start">3.3 V ONLY — never 5 V</text>
+<rect x="80" y="436" width="310" height="340" rx="14" fill="#fff7ed" stroke="#fb923c" stroke-width="1.6"/>
+<text x="102.0" y="468.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" fill="#0f172a" font-weight="700" text-anchor="start">C1001 radar (SEN0623)</text>
+<text x="102.0" y="486.0" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#64748b" font-weight="400" text-anchor="start">5 V · ≤ 100 mA · 61–61.5 GHz</text>
+<text x="102.0" y="506.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">pin order varies by batch — read labels</text>
+<rect x="390" y="539" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1"/>
+<text x="378.0" y="550.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">VIN</text>
+<line x1="404" y1="546" x2="410" y2="546" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="424.0" cy="546.0" r="12" fill="#dc2626" stroke="#ffffff" stroke-width="2"/><text x="424.0" y="550.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#ffffff" font-weight="700" text-anchor="middle">1</text>
+<rect x="390" y="573" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1"/>
+<text x="378.0" y="584.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">GND</text>
+<line x1="404" y1="580" x2="410" y2="580" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="424.0" cy="580.0" r="12" fill="#0f172a" stroke="#ffffff" stroke-width="2"/><text x="424.0" y="584.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#ffffff" font-weight="700" text-anchor="middle">3</text>
+<rect x="390" y="607" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1"/>
+<text x="378.0" y="618.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">RX</text>
+<line x1="404" y1="614" x2="410" y2="614" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="424.0" cy="614.0" r="12" fill="#16a34a" stroke="#ffffff" stroke-width="2"/><text x="424.0" y="618.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#ffffff" font-weight="700" text-anchor="middle">7</text>
+<rect x="390" y="641" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1"/>
+<text x="378.0" y="652.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">TX</text>
+<line x1="404" y1="648" x2="410" y2="648" stroke="#eab308" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="424.0" cy="648.0" r="12" fill="#eab308" stroke="#ffffff" stroke-width="2"/><text x="424.0" y="652.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#3f2d00" font-weight="700" text-anchor="middle">6</text>
+<rect x="390" y="675" width="14" height="14" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1"/>
+<text x="378.0" y="686.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="end">IO2</text>
+<rect x="390" y="709" width="14" height="14" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1"/>
+<text x="378.0" y="720.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="end">IO1</text>
+<text x="102.0" y="748.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.2" fill="#94a3b8" font-weight="400" text-anchor="start" font-style="italic">IO1/IO2 unused (fall / presence level outputs)</text>
+<rect x="560" y="396" width="250" height="352" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+<text x="582.0" y="428.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" fill="#0f172a" font-weight="700" text-anchor="start">nRF24 #1 + UART adapter</text>
+<text x="582.0" y="446.0" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#64748b" font-weight="400" text-anchor="start">transparent serial · 2.4 GHz · 3.3 V</text>
+<rect x="546" y="473" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1"/>
+<text x="584.0" y="484.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="start">VCC</text>
+<line x1="546" y1="480" x2="540" y2="480" stroke="#f97316" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="518.0" cy="480.0" r="12" fill="#f97316" stroke="#ffffff" stroke-width="2"/><text x="518.0" y="484.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#ffffff" font-weight="700" text-anchor="middle">4</text>
+<rect x="546" y="507" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1"/>
+<text x="584.0" y="518.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="start">GND</text>
+<line x1="546" y1="514" x2="540" y2="514" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="518.0" cy="514.0" r="12" fill="#0f172a" stroke="#ffffff" stroke-width="2"/><text x="518.0" y="518.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#ffffff" font-weight="700" text-anchor="middle">5</text>
+<rect x="546" y="541" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1"/>
+<text x="584.0" y="552.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="start">RXD</text>
+<line x1="546" y1="548" x2="540" y2="548" stroke="#eab308" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="518.0" cy="548.0" r="12" fill="#eab308" stroke="#ffffff" stroke-width="2"/><text x="518.0" y="552.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#3f2d00" font-weight="700" text-anchor="middle">6</text>
+<rect x="546" y="575" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1"/>
+<text x="584.0" y="586.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="start">TXD</text>
+<line x1="546" y1="582" x2="540" y2="582" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="518.0" cy="582.0" r="12" fill="#16a34a" stroke="#ffffff" stroke-width="2"/><text x="518.0" y="586.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#ffffff" font-weight="700" text-anchor="middle">7</text>
+<text x="582.0" y="664.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.6" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">adapter UART 115200 8N1 · 3.3 V only</text>
+<text x="582.0" y="682.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.6" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">RF channel 100 (2500 MHz) — off Wi-Fi ch 6</text>
+<line x1="685" y1="396" x2="685" y2="386" stroke="#64748b" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="685.0" cy="376.0" r="12" fill="#64748b" stroke="#ffffff" stroke-width="2"/><text x="685.0" y="380.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#ffffff" font-weight="700" text-anchor="middle">8</text>
+<line x1="1005" y1="396" x2="1005" y2="386" stroke="#64748b" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="1005.0" cy="376.0" r="12" fill="#64748b" stroke="#ffffff" stroke-width="2"/><text x="1005.0" y="380.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#ffffff" font-weight="700" text-anchor="middle">8</text>
+<path d="M716,390 Q845,296 978,390" fill="none" stroke="#7c3aed" stroke-width="2.6" stroke-dasharray="7 6" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="845.0" y="250.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#6d28d9" font-weight="700" text-anchor="middle">2.4 GHz nRF24 transparent serial link</text>
+<text x="845.0" y="268.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.4" fill="#475569" font-weight="400" text-anchor="middle">same RF channel (away from Wi-Fi ch 6) · same address and data rate</text>
+<rect x="880" y="396" width="236" height="300" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+<text x="902.0" y="428.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" fill="#0f172a" font-weight="700" text-anchor="start">nRF24 #2 + UART adapter</text>
+<text x="902.0" y="446.0" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#64748b" font-weight="400" text-anchor="start">transparent serial · 2.4 GHz · 3.3 V</text>
+<rect x="1116" y="473" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1"/>
+<text x="1104.0" y="484.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">VCC</text>
+<line x1="1130" y1="480" x2="1136" y2="480" stroke="#f97316" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="1150.0" cy="480.0" r="12" fill="#f97316" stroke="#ffffff" stroke-width="2"/><text x="1150.0" y="484.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#ffffff" font-weight="700" text-anchor="middle">9</text>
+<rect x="1116" y="507" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1"/>
+<text x="1104.0" y="518.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">GND</text>
+<line x1="1130" y1="514" x2="1136" y2="514" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="1150.0" cy="514.0" r="12" fill="#0f172a" stroke="#ffffff" stroke-width="2"/><text x="1150.0" y="518.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#ffffff" font-weight="700" text-anchor="middle">10</text>
+<rect x="1116" y="541" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1"/>
+<text x="1104.0" y="552.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">TXD</text>
+<line x1="1130" y1="548" x2="1136" y2="548" stroke="#eab308" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="1150.0" cy="548.0" r="12" fill="#eab308" stroke="#ffffff" stroke-width="2"/><text x="1150.0" y="552.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#3f2d00" font-weight="700" text-anchor="middle">11</text>
+<rect x="1116" y="575" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1"/>
+<text x="1104.0" y="586.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">RXD</text>
+<line x1="1130" y1="582" x2="1136" y2="582" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="1150.0" cy="582.0" r="12" fill="#16a34a" stroke="#ffffff" stroke-width="2"/><text x="1150.0" y="586.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#ffffff" font-weight="700" text-anchor="middle">12</text>
+<text x="902.0" y="646.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.6" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">VCC from board B 3V3 pin</text>
+<text x="902.0" y="664.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.6" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">same RF channel, address, data rate</text>
+<rect x="1230" y="396" width="320" height="344" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+<text x="1252.0" y="428.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" fill="#0f172a" font-weight="700" text-anchor="start">BOARD B — receiver</text>
+<text x="1252.0" y="446.0" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#64748b" font-weight="400" text-anchor="start">receiver_merged.ino · unchanged</text>
+<rect x="1216" y="479" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1"/>
+<text x="1254.0" y="490.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="start">3V3</text>
+<line x1="1216" y1="486" x2="1210" y2="486" stroke="#f97316" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="1188.0" cy="486.0" r="12" fill="#f97316" stroke="#ffffff" stroke-width="2"/><text x="1188.0" y="490.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#ffffff" font-weight="700" text-anchor="middle">9</text>
+<rect x="1216" y="513" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1"/>
+<text x="1254.0" y="524.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="start">GPIO4</text>
+<line x1="1216" y1="520" x2="1210" y2="520" stroke="#eab308" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="1188.0" cy="520.0" r="12" fill="#eab308" stroke="#ffffff" stroke-width="2"/><text x="1188.0" y="524.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#3f2d00" font-weight="700" text-anchor="middle">11</text>
+<rect x="1216" y="547" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1"/>
+<text x="1254.0" y="558.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="start">GPIO5</text>
+<line x1="1216" y1="554" x2="1210" y2="554" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="1188.0" cy="554.0" r="12" fill="#16a34a" stroke="#ffffff" stroke-width="2"/><text x="1188.0" y="558.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#ffffff" font-weight="700" text-anchor="middle">12</text>
+<rect x="1216" y="607" width="14" height="14" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1"/>
+<text x="1254.0" y="618.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="start">5V</text>
+<rect x="1216" y="641" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1"/>
+<text x="1254.0" y="652.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="start">G</text>
+<line x1="1216" y1="648" x2="1210" y2="648" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="1188.0" cy="648.0" r="12" fill="#0f172a" stroke="#ffffff" stroke-width="2"/><text x="1188.0" y="652.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#ffffff" font-weight="700" text-anchor="middle">10</text>
+<text x="1252.0" y="690.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.8" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">CSI from Wi-Fi softAP (unchanged)</text>
+<text x="1252.0" y="708.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.8" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">Radar UART1 is fed by adapter #2</text>
+<text x="1252.0" y="726.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.8" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">no radar &gt; 8 s → CSI-only fallback</text>
+<rect x="1367" y="740" width="46" height="13" rx="2" fill="#cbd5e1" stroke="#64748b" stroke-width="1"/>
+<text x="1390.0" y="776.0" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#475569" font-weight="600" text-anchor="middle">USB</text>
+<polyline points="1390,753 1390,826" fill="none" stroke="#2563eb" stroke-width="2.8" stroke-linecap="round"/>
+<circle cx="1390.0" cy="792.0" r="12" fill="#2563eb" stroke="#ffffff" stroke-width="2"/><text x="1390.0" y="796.4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#ffffff" font-weight="700" text-anchor="middle">11</text>
+<rect x="1245" y="826" width="290" height="92" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<rect x="1255" y="836" width="270" height="72" rx="4" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+<text x="1390.0" y="859.0" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#e2e8f0" font-weight="600" text-anchor="middle">laptop · monitor.py</text>
+<text x="1390.0" y="878.0" font-family="Cascadia Mono, Consolas, monospace" font-size="10.8" fill="#94a3b8" font-weight="400" text-anchor="middle">USB 921600 · CSI + radar frames</text>
+<text x="1390.0" y="896.0" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#7c8aa0" font-weight="400" text-anchor="middle">unchanged from Option B</text>
+<rect x="60" y="828" width="1150" height="180" rx="14" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.8"/>
+<text x="82.0" y="858.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" fill="#0f172a" font-weight="700" text-anchor="start">WHAT TO KNOW — nRF24 link</text>
+<text x="82.0" y="884.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.4" fill="#334155" font-weight="400" text-anchor="start">• nRF24L01+ is an SPI radio, not UART: the 8-pin module (CE, CSN, SCK, MOSI, MISO, IRQ, VCC, GND) needs a UART–nRF24 adapter at each end.</text>
+<text x="82.0" y="906.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.4" fill="#334155" font-weight="400" text-anchor="start">• 3.3 V ONLY on VCC; 10–100 µF across VCC/GND at each module. Radar still takes 5 V on VIN → regulator at the radar end; board B 3V3 feeds adapter #2.</text>
+<text x="82.0" y="928.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.4" fill="#334155" font-weight="400" text-anchor="start">• 32-byte packet limit — one 16-byte AA 55 radar frame fits. Both adapters: same RF channel, address and data rate; PA+LNA version for range.</text>
+<text x="82.0" y="950.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.4" fill="#334155" font-weight="400" text-anchor="start">• 2.4 GHz shares the band with the Wi-Fi CSI flood: keep the RF channel away from Wi-Fi ch 6 (e.g. channel 100 = 2500 MHz).</text>
+<text x="82.0" y="972.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.4" fill="#334155" font-weight="400" text-anchor="start">• Transparent adapters vary by vendor — bench-test. The radar's request/response may time out over the radio; CSI-only fallback stays.</text>
+<text x="70.0" y="1046.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#0f172a" font-weight="700" text-anchor="start">WIRE LIST — power off, then connect in this order (numbers match the badges above)</text>
+<circle cx="81.0" cy="1080.0" r="10" fill="#dc2626" stroke="#ffffff" stroke-width="2"/><text x="81.0" y="1083.7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#ffffff" font-weight="700" text-anchor="middle">1</text>
+<text x="104.0" y="1084.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" fill="#334155" font-weight="400" text-anchor="start">5 V — power bank USB-A → radar VIN</text>
+<circle cx="81.0" cy="1107.0" r="10" fill="#dc2626" stroke="#ffffff" stroke-width="2"/><text x="81.0" y="1110.7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#ffffff" font-weight="700" text-anchor="middle">2</text>
+<text x="104.0" y="1111.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" fill="#334155" font-weight="400" text-anchor="start">5 V — power bank USB-A → regulator IN (AMS1117-3.3 / buck)</text>
+<circle cx="81.0" cy="1134.0" r="10" fill="#0f172a" stroke="#ffffff" stroke-width="2"/><text x="81.0" y="1137.7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#ffffff" font-weight="700" text-anchor="middle">3</text>
+<text x="104.0" y="1138.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" fill="#334155" font-weight="400" text-anchor="start">GND — radar GND ↔ regulator GND (common with power bank)</text>
+<circle cx="81.0" cy="1161.0" r="10" fill="#f97316" stroke="#ffffff" stroke-width="2"/><text x="81.0" y="1164.7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#ffffff" font-weight="700" text-anchor="middle">4</text>
+<text x="104.0" y="1165.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" fill="#334155" font-weight="400" text-anchor="start">3.3 V — regulator OUT → adapter #1 VCC (+100 µF across VCC/GND)</text>
+<circle cx="81.0" cy="1188.0" r="10" fill="#0f172a" stroke="#ffffff" stroke-width="2"/><text x="81.0" y="1191.7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#ffffff" font-weight="700" text-anchor="middle">5</text>
+<text x="104.0" y="1192.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" fill="#334155" font-weight="400" text-anchor="start">GND — adapter #1 GND ↔ radar GND (common return)</text>
+<circle cx="81.0" cy="1215.0" r="10" fill="#eab308" stroke="#ffffff" stroke-width="2"/><text x="81.0" y="1218.7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#3f2d00" font-weight="700" text-anchor="middle">6</text>
+<text x="104.0" y="1219.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" fill="#334155" font-weight="400" text-anchor="start">radar TX → adapter #1 RXD (115200 8N1)</text>
+<circle cx="81.0" cy="1242.0" r="10" fill="#16a34a" stroke="#ffffff" stroke-width="2"/><text x="81.0" y="1245.7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#ffffff" font-weight="700" text-anchor="middle">7</text>
+<text x="104.0" y="1246.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" fill="#334155" font-weight="400" text-anchor="start">radar RX ← adapter #1 TXD (fall mode + mount height)</text>
+<circle cx="81.0" cy="1269.0" r="10" fill="#64748b" stroke="#ffffff" stroke-width="2"/><text x="81.0" y="1272.7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#ffffff" font-weight="700" text-anchor="middle">8</text>
+<text x="104.0" y="1273.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" fill="#334155" font-weight="400" text-anchor="start">SMA whip antenna on each nRF24 module (PA+LNA) — fit before power</text>
+<circle cx="821.0" cy="1080.0" r="10" fill="#f97316" stroke="#ffffff" stroke-width="2"/><text x="821.0" y="1083.7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#ffffff" font-weight="700" text-anchor="middle">9</text>
+<text x="844.0" y="1084.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" fill="#334155" font-weight="400" text-anchor="start">adapter #2 VCC ← board B 3V3 pin (3.3 V only, never 5 V)</text>
+<circle cx="821.0" cy="1107.0" r="10" fill="#0f172a" stroke="#ffffff" stroke-width="2"/><text x="821.0" y="1110.7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#ffffff" font-weight="700" text-anchor="middle">10</text>
+<text x="844.0" y="1111.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" fill="#334155" font-weight="400" text-anchor="start">adapter #2 GND ↔ board B G pin</text>
+<circle cx="821.0" cy="1134.0" r="10" fill="#eab308" stroke="#ffffff" stroke-width="2"/><text x="821.0" y="1137.7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#3f2d00" font-weight="700" text-anchor="middle">11</text>
+<text x="844.0" y="1138.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" fill="#334155" font-weight="400" text-anchor="start">adapter #2 TXD → board B GPIO4 (UART1 RX)</text>
+<circle cx="821.0" cy="1161.0" r="10" fill="#16a34a" stroke="#ffffff" stroke-width="2"/><text x="821.0" y="1164.7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#ffffff" font-weight="700" text-anchor="middle">12</text>
+<text x="844.0" y="1165.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" fill="#334155" font-weight="400" text-anchor="start">adapter #2 RXD ← board B GPIO5 (UART1 TX)</text>
+<circle cx="821.0" cy="1188.0" r="10" fill="#2563eb" stroke="#ffffff" stroke-width="2"/><text x="821.0" y="1191.7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#ffffff" font-weight="700" text-anchor="middle">13</text>
+<text x="844.0" y="1192.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" fill="#334155" font-weight="400" text-anchor="start">board B USB (native) → laptop — CSI + radar frames, 921600</text>
+<circle cx="821.0" cy="1215.0" r="10" fill="#7c3aed" stroke="#ffffff" stroke-width="2"/><text x="821.0" y="1218.7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#ffffff" font-weight="700" text-anchor="middle">14</text>
+<text x="844.0" y="1219.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" fill="#334155" font-weight="400" text-anchor="start">2.4 GHz nRF24 link — same RF channel, address and data rate on both ends</text>
+<circle cx="821.0" cy="1242.0" r="10" fill="#7c3aed" stroke="#ffffff" stroke-width="2"/><text x="821.0" y="1245.7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#ffffff" font-weight="700" text-anchor="middle">15</text>
+<text x="844.0" y="1246.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" fill="#334155" font-weight="400" text-anchor="start">Wi-Fi AP 'ShadowSense-AP' ch 6 — board A → board B, unchanged</text>
+<text x="70.0" y="1307.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.3" fill="#b91c1c" font-weight="400" text-anchor="start">TX and RX cross: radar TX → adapter RXD, radar RX ← adapter TXD; adapter #2 TXD → GPIO4, RXD ← GPIO5. All signal levels are 3.3 V.</text>
+<text x="70.0" y="1331.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.3" fill="#b91c1c" font-weight="400" text-anchor="start">Radar-end power: 5 V power bank → radar VIN + regulator IN; regulator OUT (3.3 V) → adapter #1 VCC with 100 µF across VCC/GND. Common ground on all three.</text>
+<text x="70.0" y="1355.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.3" fill="#475569" font-weight="400" text-anchor="start">If you only have bare nRF24 modules (no UART adapter), there is no transparent-serial option — an ESP32 must drive SPI at each end: new firmware, not a wire swap.</text>
+</svg>

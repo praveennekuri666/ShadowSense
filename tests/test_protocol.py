@@ -79,3 +79,28 @@ def test_two_frames_in_one_read_both_survive():
     decoder = protocol.FrameDecoder()
     stream = protocol.encode_radar(1, True, False, 1) + protocol.encode_radar(2, False, True, 2)
     assert len(decoder.feed(stream)) == 2
+
+
+def test_alert_round_trip_is_one_byte_host_to_board():
+    # The firmware parser expects exactly this framing: AA 55 04 seq(2)
+    # len=1 state crc(2), 10 bytes in total.
+    decoder = protocol.FrameDecoder()
+    on = protocol.encode_alert(True, seq=5)
+    assert len(on) == 10
+    assert on[:2] == b"\xAA\x55"
+    assert on[2] == protocol.TYPE_ALERT
+    assert on[5:7] == b"\x01\x00"
+
+    messages = decoder.feed(on + protocol.encode_alert(False, seq=6))
+    assert [(kind, protocol.decode_alert(payload)) for kind, payload in messages] == [
+        (protocol.TYPE_ALERT, True),
+        (protocol.TYPE_ALERT, False),
+    ]
+
+
+def test_alert_payload_must_be_exactly_one_byte():
+    import pytest
+
+    for bad in (b"", b"\x01\x00"):
+        with pytest.raises(ValueError):
+            protocol.decode_alert(bad)

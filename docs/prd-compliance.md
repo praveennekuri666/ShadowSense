@@ -1,6 +1,10 @@
 # PRD compliance
 
-ShadowSense 2.0 PRD v1.0, checked against the repository on 2026-11-24.
+ShadowSense 2.0 PRD v1.0, checked against the repository on 2026-11-24,
+updated 2026-12-24 for the Option H Bluetooth ceiling radar layout and the
+receiver board B GPIO 6 red LED / buzzer alert output, and re-checked 2026-12-25
+after all six firmware sketches compiled clean and the `radar_bridge_bt` setPin
+compile error was fixed.
 "Implemented" means the code exists and is covered by the test suite; it does
 **not** mean it has been measured, because no board has been flashed.
 
@@ -9,14 +13,14 @@ ShadowSense 2.0 PRD v1.0, checked against the repository on 2026-11-24.
 | ID | Requirement | Status | Where |
 |---|---|---|---|
 | FR-01 | Capture real Wi-Fi CSI | Code complete, **blocked on hardware** | `firmware/transmitter`, `firmware/receiver`, `software/sources.py` |
-| FR-02 | Receive C1001 radar data | Code complete, **blocked on hardware** | `firmware/radar_bridge`, `firmware/receiver_merged`, `software/sources.py` |
+| FR-02 | Receive C1001 radar data | Code complete, **blocked on hardware** | `firmware/radar_bridge_bt` (Option H: classic ESP32 → Bluetooth SPP → COM port), `firmware/radar_bridge_wifi` (Option C), `firmware/receiver_merged` (Option B), `firmware/radar_bridge`, `software/sources.py` |
 | FR-03 | Timestamps for both sensors | Implemented | `software/protocol.py`, `software/logger.py` (`wall_ts`, `iso_time`) |
 | FR-04 | Detect human movement | Implemented | `software/features.py` (`motion`), `software/activity.py` |
 | FR-05 | Classify the PRD activities | Implemented; heuristic covers 3 of 7, trained model covers all 7 | `software/activity.py`, `software/train.py --task activity` |
 | FR-06 | Identify fall-like movement | Implemented | `software/detector.py` |
 | FR-07 | Combine CSI and radar | Implemented | `software/fusion.py` |
 | FR-08 | Temporal fall confirmation | Implemented | `software/fusion.py` (`confirm_sec`, stillness gate) |
-| FR-09 | Audible fall alert | Implemented host-side: laptop chime, Windows toast (verified), Telegram (test delivered 2026-11-24), acknowledge and test alerts. On-board buzzer/LED deliberately not fitted (2026-11-22) | `software/alerts.py`, `software/notifications.py`, `dashboard/app.py`, `dashboard/monitor.py` |
+| FR-09 | Audible fall alert | Implemented host-side: laptop chime, Windows toast (verified), Telegram (test delivered 2026-11-24), acknowledge and test alerts. Optional on-board alert on receiver board B: GPIO 6 drives a red LED or active buzzer while a confirmed alert is unacknowledged (host `ALERT` frame over USB, 1 s heartbeat, 3 s fail-safe timeout; software unit-tested, firmware **compiles clean 2026-12-25, not yet flashed or run on hardware**) | `software/alerts.py`, `software/notifications.py`, `software/protocol.py`, `software/sources.py`, `dashboard/app.py`, `dashboard/monitor.py`, `firmware/receiver`, `firmware/receiver_merged` |
 | FR-10 | Live sensor display | Implemented | `dashboard/app.py` |
 | FR-11 | Save events to CSV | Implemented | `software/logger.py`, per-session folders |
 | FR-12 | Export experimental results | Implemented | `software/evaluate.py --json` |
@@ -76,7 +80,7 @@ CSI-only decision cannot be reported as hybrid.
 | Laptop chime | Implemented and tested (`software/alerts.py`), including a CLI player |
 | Windows toast | Implemented and **observed working** on the development machine (2026-11-23) |
 | Telegram | Implemented; a marked test message was delivered to a real chat (2026-11-24). No hardware-triggered fall has been sent yet (`docs/telegram-setup.md`) |
-| Buzzer + red LED | **Not fitted by decision** (2026-11-22). Alerting is host-side; GPIO 6/8 remain reserved in `docs/wiring.md` |
+| Buzzer + red LED | **Optional on receiver board B since 2026-12-24:** GPIO 6 goes HIGH for a red LED (330 Ω to GND) or active buzzer via NPN transistor while a confirmed alert is unacknowledged; LOW on acknowledge, alert clear, session close, or 3 s without host heartbeat. "Send test alert" pulses it ~2 s. Host framing/serial write are unit-tested; firmware **compiles clean 2026-12-25, not yet flashed or run on hardware**; GPIO 8 remains reserved for a future button (`docs/wiring.md`) |
 | Acknowledge | Both dashboards acknowledge; the live view hides the red state without resetting the session, and a new event alerts again |
 | Test alert | Both dashboards, plus `python -m software.notifications --test`; sends a message headed **TEST ALERT**, never the fall text |
 | Failure isolation | Notification functions catch every exception; local chime never depends on them |
@@ -152,7 +156,7 @@ missed events and the count of decisions made while the radar was stale
 | 4 | Dashboard shows live sensors | Software verified in simulation |
 | 5 | Pipeline processes real measurements | Pipeline ready; no real input yet |
 | 6 | Fusion outputs normal/uncertain/possible fall | Implemented and tested |
-| 7 | Buzzer responds to alerts | Met by the host alert stack (chime, toast, Telegram); the on-board buzzer is intentionally omitted |
+| 7 | Buzzer responds to alerts | Met by the host alert stack (chime, toast, Telegram) plus optional on-board GPIO 6 red LED / active buzzer on receiver board B for confirmed unacknowledged alerts; host path tested, board firmware **compiles clean 2026-12-25 but not yet flashed or run on hardware** |
 | 8 | CSI-only, radar-only, hybrid documented | Method ready; measurements blocked |
 | 9 | Metrics from real held-out data | Blocked: no dataset |
 | 10 | Reproducible install | Documented; verified on this machine |
@@ -176,7 +180,7 @@ The PRD proposes filenames that predate the implementation. The mapping is:
 | — | `software/synthetic_csi.py` (demo generator; never logged as hardware) |
 | `firmware/esp32_transmitter` | `firmware/transmitter` |
 | `firmware/esp32_csi_receiver` | `firmware/receiver`, `firmware/receiver_merged` |
-| `firmware/c1001_radar` | `firmware/radar_bridge` |
+| `firmware/c1001_radar` | `firmware/radar_bridge`, `firmware/radar_bridge_bt` (Option H selected), `firmware/radar_bridge_wifi` (Option C), `firmware/receiver_merged` (Option B) |
 | `models/activity_model.pkl` | `dataset/models/activity.joblib` |
 
 The PRD's `dataset/raw` and `dataset/processed` are replaced by
@@ -198,10 +202,18 @@ metadata together.
    state.
 5. **Room/participant generalisation**: impossible to assess without the
    experiments in section 18.
+6. **Board B GPIO 6 alert output**: the host-side `ALERT` frame, heartbeat, OFF
+   on close/acknowledge and operator-only gating are unit-tested, and the
+   `receiver` / `receiver_merged` firmware edits that parse the frame and drive
+   GPIO 6 **compile clean** (2026-12-25), but they have not been flashed or run
+   on a real board; no LED or buzzer has been measured. `radar_bridge_bt`
+   also compiles clean (2026-12-25) but has not been flashed, and no Bluetooth
+   radio was detected on this laptop (USB dongle required).
 
 ## Deliberate scope decisions
 
 | Decision | Date | Detail |
 |---|---|---|
-| On-board buzzer/LED omitted | 2026-11-22 | FR-09 is met by the host alert stack (chime, Windows toast, Telegram). No GPIO driver or host→board alert command is built; GPIO 6 and 8 stay reserved in `docs/wiring.md` in case this changes. Acceptance criterion 7 is met through those host channels, and this audit says so rather than claiming a buzzer exists. |
+| On-board buzzer/LED omitted | 2026-11-22 | FR-09 is met by the host alert stack (chime, Windows toast, Telegram). No GPIO driver or host→board alert command is built; GPIO 6 and 8 stay reserved in `docs/wiring.md` in case this changes. Acceptance criterion 7 is met through those host channels, and this audit says so rather than claiming a buzzer exists. *(Superseded for board B by the next row, 2026-12-24.)* |
+| Board B GPIO 6 alert output added (supersedes the omission above for board B) | 2026-12-24 | Optional red LED (GPIO 6 → 330 Ω → GND) or active buzzer via NPN transistor driven by host `ALERT` frames (type `0x04`) on board B's USB CSI port while a confirmed alert is unacknowledged; heartbeat 1 s, board timeout 3 s; off on acknowledge/clear/close. Remote viewers never write to the port. Host path unit-tested; firmware compiles clean 2026-12-25, not yet flashed or run on hardware. GPIO 8 remains reserved. |
 | Simulation is separate from hardware | 2026-11-22 | `dashboard/app.py` runs generated CSI only, labels every number synthetic and never writes to `dataset/`. Real recordings are shown by `dashboard/monitor.py`. |

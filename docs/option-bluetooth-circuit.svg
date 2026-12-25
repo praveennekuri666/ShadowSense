@@ -1,0 +1,252 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1600" viewBox="0 0 1600 1600">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1600" height="1600" rx="0" fill="#ffffff" stroke="none" stroke-width="1.4"/>
+<text x="60" y="56" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="32" fill="#0f172a" font-weight="700" text-anchor="start">ShadowSense — ceiling radar over Bluetooth (Option H)</text>
+<text x="60" y="88" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14.2" fill="#475569" font-weight="400" text-anchor="start">The radar's four wires go to a classic ESP32 at the ceiling. It sends 16-byte AA 55 radar frames over Bluetooth Classic SPP to the laptop; boards A and B stay on CSI only.</text>
+<rect x="70" y="130" width="330" height="120" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
+<text x="92" y="164" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" fill="#0f172a" font-weight="700" text-anchor="start">BOARD A — transmitter (Wi-Fi AP)</text>
+<text x="92" y="192" font-family="Cascadia Mono, Consolas, monospace" font-size="11.4" fill="#475569" font-weight="400" text-anchor="start">transmitter.ino · ShadowSense-AP · ch 6</text>
+<text x="92" y="214" font-family="Cascadia Mono, Consolas, monospace" font-size="11.4" fill="#475569" font-weight="400" text-anchor="start">192.168.4.1 · WPA2 · max 4 stations</text>
+<text x="92" y="238" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">CSI only — no radar wires; USB power bank</text>
+<path d="M400,170 C650,140 910,250 1026,446" fill="none" stroke="#7c3aed" stroke-width="2.4" stroke-dasharray="7 6" stroke-linecap="round" marker-end="url(#arrow)"/>
+<circle cx="935" cy="346" r="13" fill="#7c3aed" stroke="#ffffff" stroke-width="2"/><text x="935" y="350.55" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14.2" fill="#ffffff" font-weight="700" text-anchor="middle">8</text>
+<text x="420" y="214" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" fill="#6d28d9" font-weight="700" text-anchor="start">Wi-Fi 2.4 GHz · channel 6 — CSI only</text>
+<text x="420" y="234" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.4" fill="#475569" font-weight="400" text-anchor="start">board A AP → board B; radar frames never use Wi-Fi</text>
+<rect x="1010" y="120" width="530" height="314" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
+<text x="1032" y="152" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="16" fill="#0f172a" font-weight="700" text-anchor="start">WHAT YOU NEED</text>
+<text x="1032" y="182.0" font-family="Cascadia Mono, Consolas, monospace" font-size="12.6" fill="#475569" font-weight="400" text-anchor="start">1 × classic ESP32 DevKit (ESP32-WROOM-32) — C</text>
+<text x="1032" y="206.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12.6" fill="#475569" font-weight="400" text-anchor="start">1 × DFRobot C1001 radar (SEN0623)</text>
+<text x="1032" y="231.0" font-family="Cascadia Mono, Consolas, monospace" font-size="12.6" fill="#475569" font-weight="400" text-anchor="start">4 × jumper wires, female-female (radar ↔ C)</text>
+<text x="1032" y="255.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12.6" fill="#475569" font-weight="400" text-anchor="start">1 × 5 V / 1 A USB adapter → board C (powers radar)</text>
+<text x="1032" y="280.0" font-family="Cascadia Mono, Consolas, monospace" font-size="12.6" fill="#475569" font-weight="400" text-anchor="start">2 × ESP32-S3-DevKitC-1 (N16R8) — boards A, B</text>
+<text x="1032" y="304.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12.6" fill="#475569" font-weight="400" text-anchor="start">1 × USB Bluetooth dongle for the laptop</text>
+<text x="1032" y="329.0" font-family="Cascadia Mono, Consolas, monospace" font-size="12.6" fill="#475569" font-weight="400" text-anchor="start">1 × USB data cable: board B → laptop</text>
+<text x="1032" y="353.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12.6" fill="#475569" font-weight="400" text-anchor="start">1 × 100 µF electrolytic cap (optional)</text>
+<text x="1032" y="392" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.4" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">Board C must be a classic ESP32: Bluetooth Classic SPP only.</text>
+<text x="1032" y="412" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.4" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">ESP32-S3 (boards A/B) is BLE only. Laptop: use a USB BT dongle.</text>
+<rect x="70" y="430" width="330" height="310" rx="14" fill="#fff7ed" stroke="#fb923c" stroke-width="1.6"/>
+<text x="92" y="464" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="16" fill="#0f172a" font-weight="700" text-anchor="start">C1001 radar (SEN0623)</text>
+<text x="92" y="488" font-family="Cascadia Mono, Consolas, monospace" font-size="11.4" fill="#475569" font-weight="400" text-anchor="start">5 V · ≤ 100 mA · 61–61.5 GHz</text>
+<text x="92" y="512" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.3" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">header order varies by batch</text>
+<text x="92" y="528" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.3" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">— read the printed labels</text>
+<rect x="400" y="523" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1.0"/>
+<text x="388" y="534.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">VIN</text>
+<polyline points="414,530 420,530" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="434" cy="530" r="13" fill="#dc2626" stroke="#ffffff" stroke-width="2"/><text x="434" y="534.55" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14.2" fill="#ffffff" font-weight="700" text-anchor="middle">1</text>
+<rect x="400" y="557" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1.0"/>
+<text x="388" y="568.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">GND</text>
+<polyline points="414,564 420,564" fill="none" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="434" cy="564" r="13" fill="#0f172a" stroke="#ffffff" stroke-width="2"/><text x="434" y="568.55" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14.2" fill="#ffffff" font-weight="700" text-anchor="middle">2</text>
+<rect x="400" y="591" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1.0"/>
+<text x="388" y="602.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">RX</text>
+<polyline points="414,598 420,598" fill="none" stroke="#eab308" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="434" cy="598" r="13" fill="#eab308" stroke="#ffffff" stroke-width="2"/><text x="434" y="602.55" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14.2" fill="#3f2d00" font-weight="700" text-anchor="middle">4</text>
+<rect x="400" y="625" width="14" height="14" rx="2" fill="#334155" stroke="#334155" stroke-width="1.0"/>
+<text x="388" y="636.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">TX</text>
+<polyline points="414,632 420,632" fill="none" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="434" cy="632" r="13" fill="#16a34a" stroke="#ffffff" stroke-width="2"/><text x="434" y="636.55" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14.2" fill="#ffffff" font-weight="700" text-anchor="middle">3</text>
+<rect x="400" y="659" width="14" height="14" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="388" y="670.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="end">IO2</text>
+<rect x="400" y="693" width="14" height="14" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="388" y="704.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#94a3b8" font-weight="400" text-anchor="end">IO1</text>
+<text x="430" y="726" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="start" font-style="italic">IO1/IO2 unused</text>
+<text x="550" y="272" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.8" fill="#b91c1c" font-weight="600" text-anchor="start" font-style="italic">Classic ESP32 only — BT Classic SPP; ESP32-S3 (A/B) has BLE only</text>
+<rect x="550" y="286" width="320" height="474" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+<text x="574" y="316" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" fill="#0f172a" font-weight="700" text-anchor="start">BOARD C — ceiling radar node</text>
+<text x="574" y="334" font-family="Cascadia Mono, Consolas, monospace" font-size="9.8" fill="#64748b" font-weight="400" text-anchor="start">radar_bridge_bt.ino · classic ESP32 · BT SPP</text>
+<rect x="590" y="346" width="240" height="54" rx="6" fill="#dbe4ee" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="710" y="368" font-family="Cascadia Mono, Consolas, monospace" font-size="11.5" fill="#334155" font-weight="600" text-anchor="middle">ESP32-WROOM-32 DevKit</text>
+<text x="710" y="387" font-family="Cascadia Mono, Consolas, monospace" font-size="10.3" fill="#475569" font-weight="400" text-anchor="middle">UART2: GPIO16 RX2 · GPIO17 TX2</text>
+<path d="M826,310 q12,12 0,24" fill="none" stroke="#7c3aed" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M833,303 q19,19 0,38" fill="none" stroke="#7c3aed" stroke-width="2.2" stroke-linecap="round"/>
+<text x="838" y="348" font-family="Cascadia Mono, Consolas, monospace" font-size="9.5" fill="#6d28d9" font-weight="700" text-anchor="middle">SPP</text>
+<rect x="544" y="422" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="564" y="432.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="start">EN</text>
+<rect x="544" y="443" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="564" y="453.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="start">VP 36</text>
+<rect x="544" y="464" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="564" y="474.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="start">VN 39</text>
+<rect x="544" y="485" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="564" y="495.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="start">34</text>
+<rect x="544" y="506" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="564" y="516.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="start">35</text>
+<rect x="544" y="527" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="564" y="537.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="start">32</text>
+<rect x="544" y="548" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="564" y="558.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="start">33</text>
+<rect x="544" y="569" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="564" y="579.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="start">25</text>
+<rect x="544" y="590" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="564" y="600.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="start">26</text>
+<rect x="544" y="611" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="564" y="621.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="start">27</text>
+<rect x="544" y="632" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="564" y="642.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="start">14</text>
+<rect x="544" y="653" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="564" y="663.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="start">12</text>
+<rect x="544" y="674" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="564" y="684.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="start">13</text>
+<rect x="544" y="695" width="12" height="12" rx="2" fill="#334155" stroke="#334155" stroke-width="1.0"/>
+<text x="564" y="705.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="start">GND</text>
+<rect x="544" y="716" width="12" height="12" rx="2" fill="#334155" stroke="#334155" stroke-width="1.0"/>
+<text x="564" y="726.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="start">VIN 5V</text>
+<rect x="864" y="422" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="854" y="432.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="end">23</text>
+<rect x="864" y="443" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="854" y="453.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="end">22</text>
+<rect x="864" y="464" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="854" y="474.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="end">TX0</text>
+<rect x="864" y="485" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="854" y="495.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="end">RX0</text>
+<rect x="864" y="506" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="854" y="516.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="end">21</text>
+<rect x="864" y="527" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="854" y="537.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="end">19</text>
+<rect x="864" y="548" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="854" y="558.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="end">18</text>
+<rect x="864" y="569" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="854" y="579.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="end">5</text>
+<rect x="864" y="590" width="12" height="12" rx="2" fill="#334155" stroke="#334155" stroke-width="1.0"/>
+<text x="854" y="600.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">TX2 17</text>
+<rect x="864" y="611" width="12" height="12" rx="2" fill="#334155" stroke="#334155" stroke-width="1.0"/>
+<text x="854" y="621.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#0f172a" font-weight="700" text-anchor="end">RX2 16</text>
+<rect x="864" y="632" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="854" y="642.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="end">4</text>
+<rect x="864" y="653" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="854" y="663.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="end">2</text>
+<rect x="864" y="674" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="854" y="684.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="end">15</text>
+<rect x="864" y="695" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="854" y="705.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="end">GND</text>
+<rect x="864" y="716" width="12" height="12" rx="2" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.0"/>
+<text x="854" y="726.5" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="end">3V3</text>
+<polyline points="544,722 534,722" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="520" cy="722" r="13" fill="#dc2626" stroke="#ffffff" stroke-width="2"/><text x="520" y="726.55" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14.2" fill="#ffffff" font-weight="700" text-anchor="middle">1</text>
+<polyline points="544,701 534,701" fill="none" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="520" cy="701" r="13" fill="#0f172a" stroke="#ffffff" stroke-width="2"/><text x="520" y="705.55" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14.2" fill="#ffffff" font-weight="700" text-anchor="middle">2</text>
+<polyline points="544,617 534,617" fill="none" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="520" cy="617" r="13" fill="#16a34a" stroke="#ffffff" stroke-width="2"/><text x="520" y="621.55" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14.2" fill="#ffffff" font-weight="700" text-anchor="middle">3</text>
+<polyline points="544,596 534,596" fill="none" stroke="#eab308" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="520" cy="596" r="13" fill="#eab308" stroke="#ffffff" stroke-width="2"/><text x="520" y="600.55" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14.2" fill="#3f2d00" font-weight="700" text-anchor="middle">4</text>
+<rect x="602" y="738" width="46" height="13" rx="2" fill="#cbd5e1" stroke="#64748b" stroke-width="1.0"/>
+<rect x="712" y="738" width="46" height="13" rx="2" fill="#cbd5e1" stroke="#64748b" stroke-width="1.0"/>
+<text x="625" y="770" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#475569" font-weight="600" text-anchor="middle">USB</text>
+<text x="735" y="770" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#475569" font-weight="600" text-anchor="middle">UART</text>
+<polyline points="625,751 625,786" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="625" cy="760" r="13" fill="#2563eb" stroke="#ffffff" stroke-width="2"/><text x="625" y="764.55" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14.2" fill="#ffffff" font-weight="700" text-anchor="middle">5</text>
+<rect x="505" y="786" width="240" height="110" rx="10" fill="#0f172a" stroke="none" stroke-width="1.4"/>
+<rect x="515" y="796" width="220" height="90" rx="4" fill="#1e293b" stroke="#334155" stroke-width="1.4"/>
+<text x="625" y="820" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#e2e8f0" font-weight="600" text-anchor="middle">5 V / 1 A USB adapter</text>
+<text x="625" y="841" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#94a3b8" font-weight="400" text-anchor="middle">USB cable → board C USB</text>
+<text x="625" y="861" font-family="Cascadia Mono, Consolas, monospace" font-size="10.2" fill="#94a3b8" font-weight="400" text-anchor="middle">5 V only · powers board C + radar</text>
+<text x="625" y="879" font-family="Cascadia Mono, Consolas, monospace" font-size="10.2" fill="#7c8aa0" font-weight="400" text-anchor="middle">radar draws ≤ 100 mA</text>
+<text x="765" y="818" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" fill="#0f172a" font-weight="700" text-anchor="start">power for board C</text>
+<text x="765" y="840" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.3" fill="#475569" font-weight="400" text-anchor="start">this cable is power only;</text>
+<text x="765" y="858" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.3" fill="#475569" font-weight="400" text-anchor="start">board C never plugs into</text>
+<text x="765" y="876" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.3" fill="#475569" font-weight="400" text-anchor="start">the laptop</text>
+<rect x="1030" y="450" width="350" height="300" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+<text x="1052" y="482" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" fill="#0f172a" font-weight="700" text-anchor="start">BOARD B — CSI receiver only</text>
+<text x="1052" y="500" font-family="Cascadia Mono, Consolas, monospace" font-size="10.2" fill="#64748b" font-weight="400" text-anchor="start">receiver.ino · CSI only — no radar wires</text>
+<rect x="1100" y="516" width="210" height="76" rx="6" fill="#dbe4ee" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="1205" y="546" font-family="Cascadia Mono, Consolas, monospace" font-size="11" fill="#334155" font-weight="600" text-anchor="middle">ESP32-S3-WROOM-1</text>
+<text x="1205" y="566" font-family="Cascadia Mono, Consolas, monospace" font-size="10.3" fill="#475569" font-weight="400" text-anchor="middle">Wi-Fi STA · CSI capture → USB</text>
+<text x="1052" y="622" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.6" fill="#475569" font-weight="400" text-anchor="start">No radar wires — the C1001 is on board C.</text>
+<text x="1052" y="645" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.6" fill="#475569" font-weight="400" text-anchor="start">Joins board A's AP on channel 6 and streams CSI.</text>
+<text x="1052" y="668" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.6" fill="#475569" font-weight="400" text-anchor="start">Radar comes straight from board C over Bluetooth;</text>
+<text x="1052" y="690" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.6" fill="#475569" font-weight="400" text-anchor="start">board B is a CSI receiver, not a relay.</text>
+<text x="1052" y="716" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.6" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">GPIO4 / GPIO5 stay free on this board</text>
+<text x="1052" y="736" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.6" fill="#64748b" font-weight="400" text-anchor="start" font-style="italic">Use receiver.ino (not receiver_merged.ino)</text>
+<rect x="1182" y="750" width="46" height="13" rx="2" fill="#cbd5e1" stroke="#64748b" stroke-width="1.0"/>
+<text x="1250" y="766" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#475569" font-weight="600" text-anchor="middle">USB</text>
+<polyline points="1205,763 1205,846" fill="none" stroke="#2563eb" stroke-width="2.8" stroke-linecap="round"/>
+<circle cx="1205" cy="805" r="13" fill="#2563eb" stroke="#ffffff" stroke-width="2"/><text x="1205" y="809.55" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14.2" fill="#ffffff" font-weight="700" text-anchor="middle">7</text>
+<path d="M862,338 C925,400 905,800 1034,887" fill="none" stroke="#7c3aed" stroke-width="2.8" stroke-dasharray="8 6" stroke-linecap="round" marker-end="url(#arrow)"/>
+<circle cx="939" cy="688" r="13" fill="#7c3aed" stroke="#ffffff" stroke-width="2"/><text x="939" y="692.55" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14.2" fill="#ffffff" font-weight="700" text-anchor="middle">6</text>
+<text x="984" y="540" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.2" fill="#6d28d9" font-weight="700" text-anchor="middle">Bluetooth</text>
+<text x="984" y="556" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.2" fill="#6d28d9" font-weight="700" text-anchor="middle">Classic SPP</text>
+<text x="984" y="572" font-family="Cascadia Mono, Consolas, monospace" font-size="10.2" fill="#475569" font-weight="400" text-anchor="middle">2.4 GHz · 5 Hz</text>
+<rect x="1080" y="846" width="430" height="96" rx="8" fill="#0f172a" stroke="none" stroke-width="1.4"/>
+<rect x="1090" y="856" width="410" height="76" rx="4" fill="#1e293b" stroke="#334155" stroke-width="1.4"/>
+<rect x="1060" y="942" width="470" height="10" rx="5" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.4"/>
+<rect x="1038" y="876" width="36" height="22" rx="5" fill="#1e293b" stroke="#0f172a" stroke-width="1.2"/>
+<rect x="1072" y="881" width="10" height="12" rx="1" fill="#94a3b8" stroke="#475569" stroke-width="1.0"/>
+<circle cx="1046" cy="887" r="3" fill="#38bdf8"/>
+<text x="1032" y="918" font-family="Cascadia Mono, Consolas, monospace" font-size="10.8" fill="#475569" font-weight="600" text-anchor="middle">USB BT dongle</text>
+<text x="1295" y="878" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#e2e8f0" font-weight="600" text-anchor="middle">laptop · monitor.py  (Hardware mode)</text>
+<text x="1295" y="898" font-family="Cascadia Mono, Consolas, monospace" font-size="10.2" fill="#94a3b8" font-weight="400" text-anchor="middle">CSI port = board B USB · Radar port = Bluetooth COM (e.g. COM6)</text>
+<text x="1295" y="916" font-family="Cascadia Mono, Consolas, monospace" font-size="10.2" fill="#7c8aa0" font-weight="400" text-anchor="middle">CSI on USB + radar on Bluetooth — two serial ports</text>
+<rect x="70" y="962" width="1470" height="202" rx="14" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.8"/>
+<text x="92" y="992" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" fill="#0f172a" font-weight="700" text-anchor="start">WHAT CHANGES — new radar_bridge_bt.ino on board C; host code unchanged. Firmware written, not yet compiled or run on hardware here</text>
+<text x="92" y="1020" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#334155" font-weight="400" text-anchor="start">• Board C (classic ESP32): radar_bridge_bt.ino reads the C1001 on UART2 (GPIO16 RX2 / GPIO17 TX2) at 5 Hz and writes each 16-byte AA 55 radar frame to Bluetooth Classic SPP as "ShadowSense-Radar".</text>
+<text x="92" y="1047" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#334155" font-weight="400" text-anchor="start">• Laptop: pair "ShadowSense-Radar" once (Windows Settings → Bluetooth &amp; devices → More Bluetooth options → COM ports); it appears as an outgoing COM port, e.g. COM6. No router, firewall rule or Wi-Fi credentials.</text>
+<text x="92" y="1074" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#334155" font-weight="400" text-anchor="start">• Monitor: Hardware mode → CSI port = board B's USB COM port; Radar port = the Bluetooth COM port. Frames are already CRC-checked on board C and routed by frame type; no host change.</text>
+<text x="92" y="1101" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#334155" font-weight="400" text-anchor="start">• Boards A and B: unchanged CSI pair — transmitter.ino on A, receiver.ino on B (CSI only). Board B is not a relay; radar frames never travel through it or through Wi-Fi.</text>
+<text x="92" y="1128" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#334155" font-weight="400" text-anchor="start">• Limits: Bluetooth Classic range ≈ 10 m open air (less through a ceiling/floor); ESP32-S3 is BLE only, so board C must be a classic ESP32. This laptop has no built-in Bluetooth — use a USB dongle.</text>
+<text x="70" y="1204" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5" fill="#0f172a" font-weight="700" text-anchor="start">WIRE LIST — power off, then connect in this order (numbers match the badges above)</text>
+<text x="70" y="1232" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#64748b" font-weight="700" text-anchor="start">#</text>
+<text x="120" y="1232" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#64748b" font-weight="700" text-anchor="start">from</text>
+<text x="560" y="1232" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#64748b" font-weight="700" text-anchor="start">to</text>
+<text x="860" y="1232" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#64748b" font-weight="700" text-anchor="start">wire</text>
+<text x="990" y="1232" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" fill="#64748b" font-weight="700" text-anchor="start">what it carries</text>
+<line x1="70" y1="1242" x2="1540" y2="1242" stroke="#e2e8f0" stroke-width="1"/>
+<text x="70" y="1268" font-family="Cascadia Mono, Consolas, monospace" font-size="12.5" fill="#0f172a" font-weight="700" text-anchor="start">1</text>
+<text x="120" y="1268" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#475569" font-weight="400" text-anchor="start">VIN 5V — board C, left header, bottom pin</text>
+<text x="560" y="1268" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#475569" font-weight="400" text-anchor="start">radar VIN</text>
+<rect x="860" y="1259" width="26" height="10" rx="3" fill="#dc2626" stroke="none" stroke-width="1.4"/>
+<text x="990" y="1268" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" fill="#475569" font-weight="400" text-anchor="start">5 V from board C's USB adapter; ≤ 100 mA; never 3V3</text>
+<line x1="70" y1="1276" x2="1540" y2="1276" stroke="#e2e8f0" stroke-width="1"/>
+<text x="70" y="1296" font-family="Cascadia Mono, Consolas, monospace" font-size="12.5" fill="#0f172a" font-weight="700" text-anchor="start">2</text>
+<text x="120" y="1296" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#475569" font-weight="400" text-anchor="start">GND — board C, left header, 2nd from bottom</text>
+<text x="560" y="1296" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#475569" font-weight="400" text-anchor="start">radar GND</text>
+<rect x="860" y="1287" width="26" height="10" rx="3" fill="#0f172a" stroke="none" stroke-width="1.4"/>
+<text x="990" y="1296" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" fill="#475569" font-weight="400" text-anchor="start">common ground; without it the radar reads zeros</text>
+<line x1="70" y1="1304" x2="1540" y2="1304" stroke="#e2e8f0" stroke-width="1"/>
+<text x="70" y="1324" font-family="Cascadia Mono, Consolas, monospace" font-size="12.5" fill="#0f172a" font-weight="700" text-anchor="start">3</text>
+<text x="120" y="1324" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#475569" font-weight="400" text-anchor="start">GPIO16 (RX2) — board C, right header, 10th from top</text>
+<text x="560" y="1324" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#475569" font-weight="400" text-anchor="start">radar TX</text>
+<rect x="860" y="1315" width="26" height="10" rx="3" fill="#16a34a" stroke="none" stroke-width="1.4"/>
+<text x="990" y="1324" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" fill="#475569" font-weight="400" text-anchor="start">radar → board C, 115200 8N1</text>
+<line x1="70" y1="1332" x2="1540" y2="1332" stroke="#e2e8f0" stroke-width="1"/>
+<text x="70" y="1352" font-family="Cascadia Mono, Consolas, monospace" font-size="12.5" fill="#0f172a" font-weight="700" text-anchor="start">4</text>
+<text x="120" y="1352" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#475569" font-weight="400" text-anchor="start">GPIO17 (TX2) — board C, right header, 9th from top</text>
+<text x="560" y="1352" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#475569" font-weight="400" text-anchor="start">radar RX</text>
+<rect x="860" y="1343" width="26" height="10" rx="3" fill="#eab308" stroke="none" stroke-width="1.4"/>
+<text x="990" y="1352" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" fill="#475569" font-weight="400" text-anchor="start">board C → radar: fall mode + mount height</text>
+<line x1="70" y1="1360" x2="1540" y2="1360" stroke="#e2e8f0" stroke-width="1"/>
+<text x="70" y="1380" font-family="Cascadia Mono, Consolas, monospace" font-size="12.5" fill="#0f172a" font-weight="700" text-anchor="start">5</text>
+<text x="120" y="1380" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#475569" font-weight="400" text-anchor="start">USB port — board C</text>
+<text x="560" y="1380" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#475569" font-weight="400" text-anchor="start">5 V / 1 A USB adapter</text>
+<rect x="860" y="1371" width="26" height="10" rx="3" fill="#2563eb" stroke="none" stroke-width="1.4"/>
+<text x="990" y="1380" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" fill="#475569" font-weight="400" text-anchor="start">power only — board C is not plugged into the laptop; feeds radar too</text>
+<line x1="70" y1="1388" x2="1540" y2="1388" stroke="#e2e8f0" stroke-width="1"/>
+<text x="70" y="1408" font-family="Cascadia Mono, Consolas, monospace" font-size="12.5" fill="#0f172a" font-weight="700" text-anchor="start">6</text>
+<text x="120" y="1408" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#475569" font-weight="400" text-anchor="start">USB Bluetooth dongle — laptop</text>
+<text x="560" y="1408" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#475569" font-weight="400" text-anchor="start">board C (Bluetooth Classic SPP)</text>
+<rect x="860" y="1399" width="26" height="10" rx="3" fill="#7c3aed" stroke="none" stroke-width="1.4"/>
+<text x="990" y="1408" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" fill="#475569" font-weight="400" text-anchor="start">pair "ShadowSense-Radar" once; monitor opens the outgoing COM port</text>
+<line x1="70" y1="1416" x2="1540" y2="1416" stroke="#e2e8f0" stroke-width="1"/>
+<text x="70" y="1436" font-family="Cascadia Mono, Consolas, monospace" font-size="12.5" fill="#0f172a" font-weight="700" text-anchor="start">7</text>
+<text x="120" y="1436" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#475569" font-weight="400" text-anchor="start">USB port (native, not UART) — board B</text>
+<text x="560" y="1436" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#475569" font-weight="400" text-anchor="start">laptop</text>
+<rect x="860" y="1427" width="26" height="10" rx="3" fill="#2563eb" stroke="none" stroke-width="1.4"/>
+<text x="990" y="1436" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" fill="#475569" font-weight="400" text-anchor="start">CSI only, 921600 — radar comes separately over Bluetooth</text>
+<line x1="70" y1="1444" x2="1540" y2="1444" stroke="#e2e8f0" stroke-width="1"/>
+<text x="70" y="1464" font-family="Cascadia Mono, Consolas, monospace" font-size="12.5" fill="#0f172a" font-weight="700" text-anchor="start">8</text>
+<text x="120" y="1464" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#475569" font-weight="400" text-anchor="start">Wi-Fi AP "ShadowSense-AP" ch 6</text>
+<text x="560" y="1464" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#475569" font-weight="400" text-anchor="start">board A → board B</text>
+<rect x="860" y="1455" width="26" height="10" rx="3" fill="#7c3aed" stroke="none" stroke-width="1.4"/>
+<text x="990" y="1464" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" fill="#475569" font-weight="400" text-anchor="start">CSI flood only (unchanged); radar frames never use Wi-Fi</text>
+<line x1="70" y1="1472" x2="1540" y2="1472" stroke="#e2e8f0" stroke-width="1"/>
+<text x="120" y="1492" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#64748b" font-weight="600" text-anchor="start">optional</text>
+<text x="560" y="1492" font-family="Cascadia Mono, Consolas, monospace" font-size="12" fill="#475569" font-weight="400" text-anchor="start">100 µF electrolytic, radar VIN ↔ GND</text>
+<rect x="860" y="1483" width="26" height="10" rx="3" fill="#94a3b8" stroke="none" stroke-width="1.4"/>
+<text x="990" y="1492" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" fill="#475569" font-weight="400" text-anchor="start">only if the radar resets on long supply wires; mind polarity</text>
+<line x1="70" y1="1500" x2="1540" y2="1500" stroke="#e2e8f0" stroke-width="1"/>
+<text x="70" y="1528" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.4" fill="#b91c1c" font-weight="400" text-anchor="start">TX and RX cross on purpose: radar TX → GPIO16 (RX2), radar RX → GPIO17 (TX2). Swapped wires look exactly like a dead radar.</text>
+<text x="70" y="1552" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.4" fill="#b91c1c" font-weight="400" text-anchor="start">Never connect 5 V to 3V3 — that kills the board. Radar VIN takes 5 V, not 3V3. GPIO16/17 are UART2 on classic ESP32; boards A and B stay CSI-only ESP32-S3 boards.</text>
+<text x="70" y="1578" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.4" fill="#64748b" font-weight="400" text-anchor="start">Bluetooth Classic SPP, not BLE: board C must be a normal ESP32 (ESP32-WROOM-32). Pair once, then choose the outgoing COM port as Radar port. Laptop has no built-in Bluetooth radio — a USB dongle is required. Firmware not compiled here.</text>
+</svg>

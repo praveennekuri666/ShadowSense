@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShadowSense — instrument view preview</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --line:#e6ebf2; --line-soft:#eef1f6;
+    --ink:#1c212b; --muted:#68707d; --faint:#9aa2ad;
+    --emerald:#10b981; --blue:#3b82f6; --red:#ef4444; --amber:#f59e0b;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:ui-sans-serif,-apple-system,"Segoe UI",Roboto,Inter,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .num{font-variant-numeric:tabular-nums}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .wrap{max-width:1360px;margin:0 auto;padding:22px 26px 34px;container-type:inline-size}
+
+  /* ---------- top bar ---------- */
+  .topbar{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+  .mark{
+    width:34px;height:34px;border-radius:10px;flex:none;
+    background:linear-gradient(145deg,#0f2b25,#0a1714);
+    display:grid;place-items:center;box-shadow:0 2px 6px rgba(16,24,40,.18);
+  }
+  .mark svg{width:20px;height:20px}
+  .word{font-size:16.5px;font-weight:700;letter-spacing:-.01em}
+  .word span{color:var(--faint);font-weight:500}
+  .topnav{display:flex;gap:4px;margin-left:18px}
+  .topnav .tab{
+    font:inherit;font-size:12.5px;color:var(--muted);background:transparent;border:0;
+    padding:6px 10px;border-radius:7px;cursor:pointer;
+  }
+  .topnav .tab:hover{background:#f2f4f8}
+  .topnav .tab.on{background:#eceff4;color:var(--ink);font-weight:600}
+  .topbar .right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .chip{
+    font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;
+    padding:5px 9px;border-radius:999px;background:#eceff4;color:#4b5563;
+  }
+  .chip.sim{background:#fff4d6;color:#8a6100;border:1px solid #f5e2ab}
+
+  h1{font-size:24px;line-height:1.2;margin:6px 0 4px;letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+
+  .banner{
+    display:flex;gap:10px;align-items:flex-start;
+    background:#fff6d6;border:1px solid #f3e2a8;color:#6b4e00;
+    font-size:12.5px;line-height:1.45;border-radius:10px;padding:10px 13px;margin-bottom:14px;
+  }
+  .banner b{font-weight:700}
+
+  /* ---------- status ---------- */
+  .status{
+    display:flex;align-items:center;gap:12px;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:12px 14px;margin-bottom:14px;position:relative;overflow:hidden;
+    transition:border-color .3s,background .3s;
+  }
+  .status::before{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--st,#10b981);
+    transition:background .3s;
+  }
+  .status .dot{
+    width:11px;height:11px;border-radius:50%;background:var(--st,#10b981);flex:none;
+    box-shadow:0 0 0 4px color-mix(in srgb,var(--st,#10b981) 18%,transparent);
+  }
+  .status .txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .status .txt b{font-size:14px;font-weight:650}
+  .status .txt span{font-size:12.5px;color:var(--muted)}
+  .status .ack{
+    margin-left:auto;border:1px solid #f1c4c4;background:#fff;color:#a32c2c;
+    font-size:12.5px;font-weight:600;border-radius:8px;padding:7px 12px;cursor:pointer;
+  }
+  .status .ack:hover{background:#fdf2f2}
+  .status.hide-ack .ack{display:none}
+
+  /* ---------- metrics ---------- */
+  .metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:16px}
+  .metric{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:10px 12px}
+  .metric .k{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:600}
+  .metric .v{font-size:19px;font-weight:600;margin-top:3px;letter-spacing:-.01em}
+  .metric .v.small{font-size:15px;font-weight:600}
+
+  /* ---------- grid ---------- */
+  .hero{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(315px,.72fr);gap:16px;margin-bottom:16px}
+  .lower{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .card-head{display:flex;align-items:center;gap:8px;padding:13px 15px 0}
+  .card-head h3{font-size:12.5px;font-weight:650;margin:0}
+  .card-head .hint{margin-left:auto;font-size:10.5px;color:var(--faint)}
+  .livedot{width:6px;height:6px;border-radius:50%;background:var(--emerald);animation:blink 2.4s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+  /* ---------- instrument field ---------- */
+  .scope-card{padding:0 14px 12px;display:flex;flex-direction:column}
+  .field{
+    position:relative;width:100%;max-width:600px;margin:8px auto 0;aspect-ratio:1/1;
+    border-radius:14px;overflow:hidden;
+    background:
+      radial-gradient(circle at 50% 50%,#0a1714 0%,#07100e 55%,#050a0c 100%);
+    border:1px solid #122925;
+    box-shadow:inset 0 0 90px rgba(0,0,0,.6);
+    --accent:#10b981;
+    transition:box-shadow .35s,border-color .35s;
+  }
+  .field::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.014) 0 1px,transparent 1px 3px);
+  }
+  .field[data-state="candidate"]{--accent:#60a5fa}
+  .field[data-state="confirmed"]{--accent:#f87171;border-color:#3a1a1a;box-shadow:inset 0 0 90px rgba(0,0,0,.6),0 0 0 1px rgba(239,68,68,.22)}
+  .field[data-state="uncertain"]{--accent:#fbbf24}
+
+  .field-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .ringline{fill:none;stroke:#173029;stroke-width:1}
+  .ringsoft{fill:none;stroke:#102420;stroke-width:1;stroke-dasharray:2 5}
+  .crossline{stroke:#122925;stroke-width:1}
+  .tickminor{stroke:#1a3a33;stroke-width:1}
+  .tickmajor{stroke:#2a5b4f;stroke-width:1.3}
+  .rose-base{stroke:#123028;stroke-width:5.5;stroke-linecap:round;opacity:.65}
+  .rose{stroke-width:5.5;stroke-linecap:round}
+
+  .orb-wrap{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+  .orb{
+    border-radius:50%;
+    background:radial-gradient(circle at 50% 46%,
+      color-mix(in srgb,var(--accent) 78%,white) 0%,
+      color-mix(in srgb,var(--accent) 44%,transparent) 38%,
+      transparent 70%);
+    box-shadow:0 0 55px color-mix(in srgb,var(--accent) 34%,transparent);
+    transition:width .45s ease,height .45s ease,opacity .35s ease;
+  }
+
+  .field-top{
+    position:absolute;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;
+    font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#5d7f75;pointer-events:none;
+  }
+  .field-top .id{color:#89a89e}
+  .field-bottom{
+    position:absolute;left:12px;right:12px;bottom:11px;
+    display:flex;align-items:center;gap:10px;pointer-events:none;
+  }
+  .meter{display:flex;gap:2px;flex:1}
+  .meter i{
+    flex:1;height:7px;border-radius:1px;background:#12211d;transition:background .25s;
+  }
+  .meter i.on{background:var(--accent);opacity:.85}
+  .meter-label{
+    font-size:9.5px;letter-spacing:.08em;color:#86a49a;white-space:nowrap;
+  }
+  .presence-tag{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,72px);
+    font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#8fb0a5;
+    pointer-events:none;white-space:nowrap;
+  }
+  .presence-tag.off{color:#4a645c}
+
+  .scope-foot{
+    font-size:10.5px;line-height:1.5;color:var(--faint);
+    border-top:1px solid var(--line-soft);margin-top:12px;padding-top:9px;
+  }
+  .scope-foot b{color:var(--muted);font-weight:600}
+
+  /* ---------- side ---------- */
+  .side{display:flex;flex-direction:column;gap:12px;min-width:0}
+
+  .act-card{padding:0 15px 14px}
+  .act-now{display:flex;align-items:center;gap:9px;margin-top:10px}
+  .act-dot{width:10px;height:10px;border-radius:3px;flex:none;transition:background .3s}
+  .act-name{font-size:25px;font-weight:650;letter-spacing:-.02em;line-height:1.1;transition:color .3s}
+  .act-conf{margin-left:auto;font-size:14px;color:var(--muted)}
+  .act-bar{height:8px;border-radius:99px;background:#eef1f6;margin-top:11px;overflow:hidden}
+  .act-bar i{display:block;height:100%;border-radius:99px;transition:width .4s ease,background .3s}
+  .act-meta{font-size:11px;color:var(--faint);margin-top:8px;line-height:1.4}
+  .act-meta b{color:var(--muted);font-weight:600}
+
+  .sec-label{
+    display:flex;align-items:center;gap:6px;
+    font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);
+    font-weight:600;margin:16px 0 7px;
+  }
+  .sec-label span{margin-left:auto;letter-spacing:.02em;text-transform:none;font-weight:500;color:#b3bac4}
+
+  .raster{display:flex;gap:1px;height:30px}
+  .raster i{flex:1;border-radius:2px;background:#eef1f6;transition:background .25s}
+  .raster-legend{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px}
+  .raster-legend span{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;color:var(--muted)}
+  .raster-legend b{width:6px;height:6px;border-radius:2px;display:inline-block}
+
+  .transitions{margin-top:2px}
+  .trans{
+    display:flex;align-items:center;gap:8px;font-size:11.5px;
+    padding:6px 0;border-bottom:1px solid #f3f5f9;color:#4b5563;
+  }
+  .trans:last-child{border-bottom:0}
+  .trans .t{font-family:var(--mono);font-size:10.5px;color:var(--faint);width:40px;flex:none}
+  .trans .arrow{color:#c2c8d1}
+  .trans .now{margin-left:auto;width:7px;height:7px;border-radius:2px;flex:none}
+
+  .act-note{font-size:10px;line-height:1.45;color:var(--faint);margin-top:8px}
+
+  /* sensor readouts */
+  .readout{padding:0 15px 8px}
+  .rrow{
+    display:flex;align-items:center;gap:8px;padding:8px 0;
+    border-bottom:1px solid #f3f5f9;font-size:12px;
+  }
+  .rrow:last-child{border-bottom:0}
+  .rrow .k{color:var(--muted)}
+  .rrow .v{margin-left:auto;font-weight:600}
+  .rrow .v.num{font-variant-numeric:tabular-nums}
+  .rrow .dot{width:7px;height:7px;border-radius:50%;background:#b9c0ca}
+  .rrow .dot.ok{background:var(--emerald)}
+  .rrow .dot.bad{background:var(--red)}
+  .rrow .mini{flex:1;height:5px;border-radius:99px;background:#eef1f6;overflow:hidden;margin-left:10px;max-width:110px}
+  .rrow .mini i{display:block;height:100%;border-radius:99px;transition:width .4s}
+  .mini-motion i{background:#10b981}
+  .mini-prob i{background:#3b82f6}
+
+  /* ---------- waterfall ---------- */
+  .wf-card{padding:0 0 6px;overflow:hidden}
+  .wf-wrap{padding:4px 12px 10px}
+  canvas{display:block;width:100%;height:196px;border-radius:8px;background:#060b10;image-rendering:pixelated}
+  .legend{display:flex;align-items:center;gap:6px;margin:7px 2px 0;font-size:10px;color:var(--faint)}
+  .legend i{height:7px;flex:1;border-radius:2px;background:linear-gradient(90deg,#060d12,#0e7490,#34d399,#fde68a)}
+
+  /* ---------- log ---------- */
+  .log-card{padding-bottom:6px;overflow:hidden}
+  table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:6px}
+  th{
+    text-align:left;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--faint);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line-soft);
+  }
+  td{padding:8px 10px;border-bottom:1px solid #f3f5f9;white-space:nowrap}
+  td.reason{white-space:normal;color:var(--muted);font-size:11px;line-height:1.35;max-width:220px}
+  tbody tr:last-child td{border-bottom:0}
+  .tag{display:inline-block;font-size:10px;font-weight:650;padding:2px 7px;border-radius:999px;background:#eef1f6;color:#4b5563}
+  .tag.normal{background:#e7f8f0;color:#0b7a55}
+  .tag.candidate{background:#e8f1fe;color:#1d63c9}
+  .tag.confirmed{background:#fdecec;color:#b42323}
+  .tag.uncertain{background:#fff4d6;color:#8a6100}
+
+  /* ---------- preview controls ---------- */
+  .preview{
+    margin-top:18px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+    border:1px dashed #cfd6e0;border-radius:12px;padding:10px 13px;background:#fbfcfe;
+    font-size:11.5px;color:var(--muted);
+  }
+  .preview .tagl{
+    font-size:9.5px;font-weight:700;letter-spacing:.08em;color:#8a6100;background:#fff4d6;
+    border:1px solid #f3e2a8;padding:3px 7px;border-radius:6px;
+  }
+  .preview button{
+    font:inherit;font-size:11.5px;color:#3d4552;background:#fff;border:1px solid #dbe1ea;
+    border-radius:7px;padding:5px 10px;cursor:pointer;
+  }
+  .preview button:hover{border-color:#b9c2cf}
+  .preview button.on{background:#1c212b;border-color:#1c212b;color:#fff}
+  .preview .spacer{margin-left:auto}
+
+  /* ---------- tab views ---------- */
+  .view.hidden{display:none}
+  #commonMetrics.hidden{display:none}
+  .mini-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+  .mini-metrics .metric .sub2{font-size:10.5px;color:var(--faint);margin-top:3px}
+
+  /* sensors */
+  .sensors-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,.7fr);gap:16px;margin-bottom:16px}
+  .profile-card{padding:0 14px 12px}
+  .profile-wrap{margin-top:8px}
+  .profile-bars{
+    display:flex;align-items:flex-end;gap:4px;height:190px;padding:8px 0 0;
+    background:repeating-linear-gradient(180deg,transparent 0 46px,#f1f4f8 46px 47px);
+  }
+  .profile-bars i{
+    flex:1;min-height:2px;border-radius:2px 2px 0 0;
+    background:linear-gradient(180deg,#34d399,#0e7490);transition:height .35s ease;
+  }
+  .profile-axis{display:flex;justify-content:space-between;font-size:10px;color:var(--faint);margin-top:6px}
+  .topo-card{padding:0 12px 14px}
+  .topo{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .topo .node{flex:1;min-width:128px;border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:#fbfcfe}
+  .topo .node b{display:block;font-size:12px}
+  .topo .node span{display:block;font-size:10.5px;color:var(--faint);margin-top:2px}
+  .topo .node.room{background:#f4f8ff;border-color:#dbe7ff}
+  .topo .arrow{display:flex;align-items:center;color:#b9c2cf;font-size:13px}
+
+  /* events */
+  .events-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.5fr);gap:16px}
+  .fall-list{padding:8px 14px 14px;display:flex;flex-direction:column;gap:8px}
+  .fall-item{border:1px solid #f3d4d4;background:#fdf7f7;border-radius:10px;padding:9px 11px}
+  .fall-item .fh{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:650;color:#b42323}
+  .fall-item .fh i{width:7px;height:7px;border-radius:50%;background:#ef4444;display:inline-block}
+  .fall-item .fm{font-size:10.5px;color:var(--muted);margin-top:4px;line-height:1.4}
+  .fall-empty{font-size:11px;color:var(--faint);padding:4px 0}
+
+  /* data */
+  .data-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  .data-card{padding:0 15px 14px}
+  .data-body{margin-top:10px;display:flex;flex-direction:column;gap:11px}
+  .form-field{display:flex;flex-direction:column;gap:4px;font-size:10px;color:var(--faint);letter-spacing:.05em;text-transform:uppercase;font-weight:600}
+  .form-field input{
+    font-family:var(--mono);font-size:13px;letter-spacing:0;text-transform:none;color:var(--ink);
+    border:1px solid var(--line);border-radius:7px;padding:7px 9px;width:100%;
+  }
+  .form-field input:focus{outline:2px solid #cfe0ff;border-color:#9fc1ff}
+  .switch-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer}
+  .switch-row input{width:15px;height:15px;accent-color:#10b981;cursor:pointer}
+  .path-row{display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--faint)}
+  .path-row code{
+    font-family:var(--mono);font-size:10.5px;color:#4b5563;background:#f7f9fc;
+    border:1px solid var(--line-soft);border-radius:6px;padding:5px 7px;word-break:break-all;
+  }
+  .count-row{display:flex;align-items:baseline;font-size:12px;color:var(--muted)}
+  .count-row b{margin-left:auto;font-size:15px;color:var(--ink)}
+  .export-row{display:flex;gap:8px;flex-wrap:wrap}
+  .dl{
+    font:inherit;font-size:11.5px;font-weight:600;color:#1c212b;background:#fff;
+    border:1px solid #dbe1ea;border-radius:7px;padding:7px 10px;cursor:pointer;
+  }
+  .dl:hover{border-color:#b9c2cf}
+  .datanote{font-size:10px;color:var(--faint);line-height:1.45}
+  .ev-empty{font-size:11px;color:var(--faint);padding:14px 10px;display:block}
+
+  @container (max-width:1020px){
+    .hero{grid-template-columns:1fr}
+    .lower{grid-template-columns:1fr}
+    .metrics{grid-template-columns:repeat(3,1fr)}
+    .mini-metrics{grid-template-columns:repeat(2,1fr)}
+    .sensors-grid{grid-template-columns:1fr}
+    .events-grid{grid-template-columns:1fr}
+    .data-grid{grid-template-columns:1fr}
+  }
+  @container (max-width:620px){
+    .metrics{grid-template-columns:repeat(2,1fr)}
+    .topnav{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .livedot{animation:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="mark">
+      <svg viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="8.5" stroke="#34d399" stroke-width="1.4" opacity=".55"/>
+        <circle cx="12" cy="12" r="5" stroke="#34d399" stroke-width="1.2" opacity=".35"/>
+        <path d="M12 12L18.2 7.2" stroke="#6ee7b7" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="12" cy="12" r="2" fill="#34d399"/>
+      </svg>
+    </div>
+    <div class="word">ShadowSense <span>/ live monitor</span></div>
+    <nav class="topnav" role="tablist" aria-label="Sections">
+      <button class="tab on" data-tab="overview" role="tab" aria-selected="true">Overview</button>
+      <button class="tab" data-tab="sensors" role="tab" aria-selected="false">Sensors</button>
+      <button class="tab" data-tab="events" role="tab" aria-selected="false">Events</button>
+      <button class="tab" data-tab="data" role="tab" aria-selected="false">Data</button>
+    </nav>
+    <div class="right">
+      <span class="chip">Source · Simulated</span>
+      <span class="chip sim">Simulated data</span>
+    </div>
+  </header>
+
+  <h1 id="pageTitle">Room 1 — live sensing</h1>
+  <p class="sub">Camera-free fall detection · Wi-Fi CSI + 60 GHz radar · engineering demonstrator, not a certified medical device</p>
+
+  <div class="banner">
+    <span>🔬</span>
+    <div><b>Simulated data —</b> a scripted scenario, not a measurement. Nothing here belongs in a results table.</div>
+  </div>
+
+  <div class="status" id="status">
+    <span class="dot"></span>
+    <div class="txt"><b id="statusTitle">Normal</b><span id="statusReason">No unusual event.</span></div>
+    <button class="ack" id="ackBtn">Acknowledge alert</button>
+  </div>
+
+  <section class="metrics" id="commonMetrics">
+    <div class="metric"><div class="k">Windows analysed</div><div class="v num" id="mWindows">0</div></div>
+    <div class="metric"><div class="k">Packets</div><div class="v num" id="mPackets">0</div></div>
+    <div class="metric"><div class="k">Confirmed</div><div class="v num" id="mConfirmed">0</div></div>
+    <div class="metric"><div class="k">Escalated</div><div class="v num" id="mEscalated">0</div></div>
+    <div class="metric"><div class="k">Activity</div><div class="v small" id="mActivity">—</div></div>
+    <div class="metric"><div class="k">Confidence</div><div class="v num" id="mConfidence">—</div></div>
+  </section>
+
+  <div class="view" id="view-overview" role="tabpanel" aria-label="Overview">
+  <section class="hero">
+    <div class="card scope-card">
+      <div class="card-head">
+        <span class="livedot"></span><h3>Sensor field — CSI + mmWave</h3>
+        <span class="hint">subcarrier rose · 0.5 s window</span>
+      </div>
+
+      <div class="field" id="field" data-state="normal">
+        <svg class="field-svg" viewBox="0 0 400 400" aria-hidden="true">
+          <g id="roseBase"></g>
+          <g id="rose"></g>
+          <circle class="ringline" cx="200" cy="200" r="170"/>
+          <circle class="ringline" cx="200" cy="200" r="128" opacity=".7"/>
+          <circle class="ringsoft" cx="200" cy="200" r="99"/>
+          <circle class="ringline" cx="200" cy="200" r="70" opacity=".45"/>
+          <line class="crossline" x1="30" y1="200" x2="370" y2="200"/>
+          <line class="crossline" x1="200" y1="30" x2="200" y2="370"/>
+          <g id="ticks"></g>
+        </svg>
+
+        <div class="orb-wrap"><div class="orb" id="orb" style="width:70px;height:70px"></div></div>
+        <div class="presence-tag off" id="presenceTag">no presence</div>
+
+        <div class="field-top">
+          <span class="id">P-01 · ROOM 1</span>
+          <span>CSI 100 Hz · mmW 5 Hz</span>
+        </div>
+        <div class="field-bottom">
+          <div class="meter" id="meter"></div>
+          <span class="meter-label mono" id="meterLabel">MOTION 000/255</span>
+        </div>
+      </div>
+
+      <div class="scope-foot">
+        <b>Radial rose = 32 CSI subcarriers, amplitude only.</b> Rings are a 0–100 % scale.
+        The sensors report presence, motion and fall state — no range or bearing — so nothing here
+        is a position.
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="card act-card">
+        <div class="card-head">
+          <span class="livedot"></span><h3>Subject activity</h3>
+          <span class="hint">what the subject is doing</span>
+        </div>
+
+        <div class="act-now">
+          <span class="act-dot" id="actDot"></span>
+          <span class="act-name" id="actName">Empty</span>
+          <span class="act-conf num" id="actConf">—</span>
+        </div>
+        <div class="act-bar"><i id="actBar" style="width:0%"></i></div>
+        <div class="act-meta">
+          stable <b id="actStable">00:00</b> · <b id="actTrans">0</b> transitions this session
+        </div>
+
+        <div class="sec-label">Last 30 s <span>60 windows</span></div>
+        <div class="raster" id="raster"></div>
+        <div class="raster-legend" id="legend"></div>
+
+        <div class="sec-label">Recent transitions <span>newest first</span></div>
+        <div class="transitions" id="transitions"></div>
+
+        <div class="act-note">
+          Heuristic rules report walking, bending and falling. Sitting, standing and lying
+          require the trained activity model.
+        </div>
+      </div>
+
+      <div class="card readout">
+        <div class="card-head"><h3>Sensor readouts</h3><span class="hint">live</span></div>
+        <div class="rrow">
+          <span class="dot" id="rdPresenceDot"></span><span class="k">Presence</span>
+          <span class="v" id="rdPresence">Clear</span>
+        </div>
+        <div class="rrow">
+          <span class="dot" id="rdFallDot"></span><span class="k">Radar fall</span>
+          <span class="v" id="rdFall">Clear</span>
+        </div>
+        <div class="rrow">
+          <span class="k">Radar motion</span>
+          <span class="mini mini-motion"><i id="rdMotionBar" style="width:0%"></i></span>
+          <span class="v num" id="rdMotion">0</span>
+        </div>
+        <div class="rrow">
+          <span class="k">CSI fall probability</span>
+          <span class="mini mini-prob"><i id="rdProbBar" style="width:0%"></i></span>
+          <span class="v num" id="rdProb">0.00</span>
+        </div>
+        <div class="rrow">
+          <span class="k">Last radar frame</span>
+          <span class="v num" id="rdAge">0.2 s</span>
+        </div>
+      </div>
+
+      <div class="card readout">
+        <div class="card-head"><h3>Detector</h3><span class="hint">heuristic</span></div>
+        <div class="rrow"><span class="k">Detector</span><span class="v">Heuristic</span></div>
+        <div class="rrow"><span class="k">Features per window</span><span class="v num">13</span></div>
+        <div class="rrow"><span class="k">Window / stride</span><span class="v num">2.0 s / 0.5 s</span></div>
+        <div class="rrow"><span class="k">Confirmation</span><span class="v num">2.0 s</span></div>
+        <div class="rrow"><span class="k">Fall threshold</span><span class="v num">0.65</span></div>
+      </div>
+    </aside>
+  </section>
+
+  <section class="lower">
+    <div class="card wf-card">
+      <div class="card-head"><h3>Subcarrier waterfall</h3><span class="hint">32 subcarriers × last 56 windows</span></div>
+      <div class="wf-wrap">
+        <canvas id="wf" width="32" height="56"></canvas>
+        <div class="legend"><span>quiet</span><i></i><span>moving</span></div>
+      </div>
+    </div>
+
+    <div class="card log-card">
+      <div class="card-head"><h3>Decision log</h3><span class="hint">newest first</span></div>
+      <table>
+        <thead><tr><th>t</th><th>state</th><th>reason</th><th>p</th><th>radar</th></tr></thead>
+        <tbody id="logBody">
+          <tr><td colspan="5" style="color:#9aa2ad;font-size:11px">No decisions yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  </div>
+
+  <!-- ================================ SENSORS ================================ -->
+  <div class="view hidden" id="view-sensors" role="tabpanel" aria-label="Sensors">
+    <section class="mini-metrics">
+      <div class="metric">
+        <div class="k">CSI link</div>
+        <div class="v small" id="snCsiState">Connected</div>
+        <div class="sub2" id="snCsiDetail">ch 6 · 100 Hz · ShadowSense-AP</div>
+      </div>
+      <div class="metric">
+        <div class="k">Radar link</div>
+        <div class="v small" id="snRadarState">Connected</div>
+        <div class="sub2" id="snRadarDetail">60 GHz · 5 Hz · 270 cm</div>
+      </div>
+      <div class="metric">
+        <div class="k">Fusion</div>
+        <div class="v small" id="snFusion">Normal</div>
+        <div class="sub2">2.0 s confirm · 0.65 threshold</div>
+      </div>
+      <div class="metric">
+        <div class="k">Source</div>
+        <div class="v small">Simulated</div>
+        <div class="sub2">scripted scenario</div>
+      </div>
+    </section>
+
+    <section class="sensors-grid">
+      <div class="card profile-card">
+        <div class="card-head"><h3>Subcarrier profile — latest window</h3><span class="hint">32 bins · normalised</span></div>
+        <div class="profile-wrap">
+          <div class="profile-bars" id="profileBars"></div>
+          <div class="profile-axis"><span>subcarrier 0</span><span>subcarrier 31</span></div>
+        </div>
+      </div>
+
+      <div class="card readout">
+        <div class="card-head"><h3>Link health</h3><span class="hint">live</span></div>
+        <div class="rrow"><span class="k">CSI packets</span><span class="v num" id="snPackets">0</span></div>
+        <div class="rrow"><span class="k">Packet rate</span><span class="v num" id="snRate">—</span></div>
+        <div class="rrow"><span class="k">Radar frames</span><span class="v num" id="snRadarFrames">0</span></div>
+        <div class="rrow"><span class="k">Radar frame age</span><span class="v num" id="snAge">0.2 s</span></div>
+        <div class="rrow"><span class="k">CRC errors</span><span class="v num" id="snCrc">0</span></div>
+        <div class="rrow"><span class="k">Dropped frames</span><span class="v num" id="snDrops">0</span></div>
+        <div class="rrow"><span class="k">Host latency</span><span class="v num" id="snLatency">—</span></div>
+      </div>
+    </section>
+
+    <section class="card topo-card">
+      <div class="card-head"><h3>Signal path</h3><span class="hint">two boards + host</span></div>
+      <div class="topo">
+        <div class="node"><b>ESP32-S3 · TX</b><span>ShadowSense-AP · ch 6</span></div>
+        <div class="arrow">→</div>
+        <div class="node room"><b>Room</b><span>body distorts the channel</span></div>
+        <div class="arrow">→</div>
+        <div class="node"><b>ESP32-S3 · RX</b><span>CSI · 100 Hz</span></div>
+        <div class="arrow">+</div>
+        <div class="node"><b>C1001 radar</b><span>60 GHz · 5 Hz</span></div>
+        <div class="arrow">→</div>
+        <div class="node"><b>Host</b><span>window · 13 features · fusion</span></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================================= EVENTS ================================ -->
+  <div class="view hidden" id="view-events" role="tabpanel" aria-label="Events">
+    <section class="mini-metrics">
+      <div class="metric"><div class="k">Decisions</div><div class="v num" id="evTotal">0</div></div>
+      <div class="metric"><div class="k">Confirmed</div><div class="v num" id="evConfirmed">0</div></div>
+      <div class="metric"><div class="k">Escalated</div><div class="v num" id="evEscalated">0</div></div>
+      <div class="metric"><div class="k">Acknowledged</div><div class="v num" id="evAcked">0</div></div>
+    </section>
+
+    <section class="events-grid">
+      <div class="card">
+        <div class="card-head"><h3>Fall events</h3><span class="hint">confirmed only</span></div>
+        <div class="fall-list" id="fallList">
+          <div class="fall-empty">No confirmed fall in this session.</div>
+        </div>
+      </div>
+
+      <div class="card log-card">
+        <div class="card-head"><h3>All decisions</h3><span class="hint">newest first · last 20</span></div>
+        <table>
+          <thead><tr><th>t</th><th>state</th><th>reason</th><th>p</th><th>radar</th><th>latency</th></tr></thead>
+          <tbody id="evBody">
+            <tr><td colspan="6" class="ev-empty">No decisions yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================================== DATA ================================= -->
+  <div class="view hidden" id="view-data" role="tabpanel" aria-label="Data">
+    <section class="data-grid">
+      <div class="card data-card">
+        <div class="card-head"><h3>Session</h3><span class="hint">on this laptop</span></div>
+        <div class="data-body">
+          <label class="form-field">Session label
+            <input id="sessionInput" value="P1-D1-R1" spellcheck="false" autocomplete="off">
+          </label>
+          <label class="switch-row">
+            <input type="checkbox" id="writeCsv" checked>
+            <span>Write CSV to dataset/</span>
+          </label>
+          <div class="path-row">Windows
+            <code id="pathWindows">dataset/sessions/P1-D1-R1/windows.csv</code>
+          </div>
+          <div class="path-row">Events
+            <code id="pathEvents">dataset/sessions/P1-D1-R1/events.csv</code>
+          </div>
+        </div>
+      </div>
+
+      <div class="card data-card">
+        <div class="card-head"><h3>Recorded this session</h3><span class="hint" id="csvState">writing</span></div>
+        <div class="data-body">
+          <div class="count-row"><span>Windows</span><b class="num" id="dataWindows">0</b></div>
+          <div class="count-row"><span>Decisions</span><b class="num" id="dataEvents">0</b></div>
+          <div class="count-row"><span>Fall confirmations</span><b class="num" id="dataConfirmed">0</b></div>
+          <div class="export-row">
+            <button class="dl" id="dlWindows">Download windows.csv</button>
+            <button class="dl" id="dlEvents">Download events.csv</button>
+          </div>
+          <div class="datanote">
+            Rows are generated from the running simulation — this preview writes nothing to disk
+            until you download. Remote alerts stay off here.
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="preview">
+    <span class="tagl">PREVIEW ONLY</span>
+    <span>Jump to a state:</span>
+    <button data-phase="0">Empty</button>
+    <button data-phase="1">Walking</button>
+    <button data-phase="5">Bending</button>
+    <button data-phase="6">Impact</button>
+    <button data-phase="7">Confirmed</button>
+    <button data-phase="9">Uncertain</button>
+    <button data-phase="auto" class="on">Auto</button>
+    <span class="spacer"></span>
+    <button id="pause">Pause</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------------------------------------------------------------- phases
+  const PHASES = [
+    {key:"empty",   activity:"empty",   dur:4.0, presence:false, motion:4,   prob:0.02, fall:false, state:"normal",    conf:0.98, reason:"No unusual event."},
+    {key:"walk",    activity:"walking", dur:7.0, presence:true,  motion:172, prob:0.05, fall:false, state:"normal",    conf:0.94, reason:"No unusual event."},
+    {key:"sit",     activity:"sitting", dur:5.0, presence:true,  motion:15,  prob:0.02, fall:false, state:"normal",    conf:0.88, reason:"No unusual event."},
+    {key:"stand",   activity:"standing",dur:4.0, presence:true,  motion:26,  prob:0.03, fall:false, state:"normal",    conf:0.83, reason:"No unusual event."},
+    {key:"walk2",   activity:"walking", dur:5.0, presence:true,  motion:150, prob:0.05, fall:false, state:"normal",    conf:0.91, reason:"No unusual event."},
+    {key:"bend",    activity:"bending", dur:3.5, presence:true,  motion:118, prob:0.31, fall:false, state:"normal",    conf:0.76, reason:"No unusual event."},
+    {key:"impact",  activity:"falling", dur:3.5, presence:true,  motion:232, prob:0.79, fall:true,  state:"candidate", conf:0.86, reason:"Fall signature detected; waiting for the subject to stop moving."},
+    {key:"still",   activity:"lying",   dur:7.0, presence:true,  motion:7,   prob:0.72, fall:true,  state:"confirmed", conf:0.93, reason:"Both sensors agree and the subject is not moving."},
+    {key:"recover", activity:"standing",dur:5.0, presence:true,  motion:64,  prob:0.12, fall:false, state:"normal",    conf:0.71, reason:"No unusual event."},
+    {key:"disagree",activity:"unknown", dur:5.0, presence:true,  motion:84,  prob:0.18, fall:true,  state:"uncertain", conf:0.44, reason:"Sensor disagreement or a fall-like event. Needs a human look."}
+  ];
+
+  const STATE_META = {
+    normal:    {color:"#10b981", title:"Normal",         pill:"ok",   short:"No unusual event"},
+    candidate: {color:"#3b82f6", title:"Confirming",     pill:"info", short:"Waiting for stillness"},
+    confirmed: {color:"#ef4444", title:"Fall confirmed", pill:"bad",  short:"Needs acknowledgement"},
+    uncertain: {color:"#f59e0b", title:"Check on this",  pill:"warn", short:"Human look requested"}
+  };
+
+  const ACTIVITY = {
+    empty:    {label:"Empty",       short:"Empty",    color:"#94a3b8", note:"no presence"},
+    walking:  {label:"Walking",     short:"Walking",  color:"#1D4ED8", note:"periodic gait"},
+    sitting:  {label:"Sitting",     short:"Sitting",  color:"#7C3AED", note:"low, stable amplitude"},
+    standing: {label:"Standing",    short:"Standing", color:"#059669", note:"upright, minor sway"},
+    bending:  {label:"Bending",     short:"Bending",  color:"#D97706", note:"fall-like arc, recovers"},
+    falling:  {label:"Falling",     short:"Falling",  color:"#DC2626", note:"impact, no recovery"},
+    lying:    {label:"Lying",       short:"Lying",    color:"#64748B", note:"still after impact"},
+    unknown:  {label:"Still — posture unknown", short:"Unknown", color:"#8b95a5", note:"classifier abstained"}
+  };
+
+  const LEGEND = ["walking","sitting","standing","bending","falling","lying"];
+  const RASTER_N = 60;
+
+  // ---------------------------------------------------------------- state
+  const state = {
+    phase: 0, elapsed: 0, phaseElapsed: 0, auto: true, paused: false,
+    motion: 0, prob: 0.0, conf: 0.0, presence: false, fall: false,
+    windows: 0, packets: 0, confirmed: 0, escalated: 0,
+    acked: false, ackTime: null,
+    activity: "empty", activitySince: 0, transitions: [],
+    log: [], events: [], windowsLog: [], ackSet: new Set(), activeTab: "overview",
+    wf: [], wfPhase: 0, tickAcc: 0,
+    raster: new Array(RASTER_N).fill("empty")
+  };
+
+  const WF_W = 32, WF_H = 56;
+  const wfCanvas = document.getElementById("wf");
+  const wfCtx = wfCanvas.getContext("2d");
+  const $ = (id) => document.getElementById(id);
+
+  // ---------------------------------------------------------------- svg scaffolding
+  const NS = "http://www.w3.org/2000/svg";
+  const CX = 200, CY = 200, R0 = 74, R1 = 168;
+
+  (function buildTicks(){
+    const g = $("ticks");
+    for (let d = 0; d < 360; d += 5) {
+      const major = d % 30 === 0;
+      const rad = (d - 90) * Math.PI / 180;
+      const r1 = major ? 173 : 177, r2 = 183;
+      const ln = document.createElementNS(NS, "line");
+      ln.setAttribute("x1", CX + r1 * Math.cos(rad));
+      ln.setAttribute("y1", CY + r1 * Math.sin(rad));
+      ln.setAttribute("x2", CX + r2 * Math.cos(rad));
+      ln.setAttribute("y2", CY + r2 * Math.sin(rad));
+      ln.setAttribute("class", major ? "tickmajor" : "tickminor");
+      g.appendChild(ln);
+    }
+  })();
+
+  // 32-segment radial rose: one line per CSI subcarrier
+  const roseLines = [];
+  const roseBase = $("roseBase"), rose = $("rose");
+  (function buildRose(){
+    for (let i = 0; i < WF_W; i++) {
+      const ang = (i / WF_W) * Math.PI * 2 - Math.PI / 2 + Math.PI / WF_W;
+      const base = document.createElementNS(NS, "line");
+      base.setAttribute("x1", CX + R0 * Math.cos(ang));
+      base.setAttribute("y1", CY + R0 * Math.sin(ang));
+      base.setAttribute("x2", CX + R1 * Math.cos(ang));
+      base.setAttribute("y2", CY + R1 * Math.sin(ang));
+      base.setAttribute("class", "rose-base");
+      roseBase.appendChild(base);
+
+      const ln = document.createElementNS(NS, "line");
+      ln.setAttribute("x1", CX + R0 * Math.cos(ang));
+      ln.setAttribute("y1", CY + R0 * Math.sin(ang));
+      ln.setAttribute("x2", CX + R0 * Math.cos(ang));
+      ln.setAttribute("y2", CY + R0 * Math.sin(ang));
+      ln.setAttribute("class", "rose");
+      rose.appendChild(ln);
+      roseLines.push({el: ln, ang});
+    }
+  })();
+
+  function updateRose(row){
+    for (let i = 0; i < WF_W; i++) {
+      const v = row ? row[i] : 0;
+      const r = R0 + 4 + v * (R1 - R0 - 8);
+      const {el, ang} = roseLines[i];
+      el.setAttribute("x2", CX + r * Math.cos(ang));
+      el.setAttribute("y2", CY + r * Math.sin(ang));
+      const c = colorFor(v);
+      el.setAttribute("stroke", "rgb(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + ")");
+    }
+  }
+
+  // ---------------------------------------------------------------- colour scale
+  const STOPS = [
+    [0.00, [14, 40, 36]],
+    [0.30, [16, 82, 80]],
+    [0.55, [14, 116, 144]],
+    [0.75, [52, 211, 153]],
+    [0.90, [167, 243, 208]],
+    [1.00, [253, 230, 138]]
+  ];
+  function colorFor(v){
+    v = Math.max(0, Math.min(1, v));
+    for (let i = 1; i < STOPS.length; i++) {
+      if (v <= STOPS[i][0]) {
+        const [p0, c0] = STOPS[i-1], [p1, c1] = STOPS[i];
+        const t = (v - p0) / (p1 - p0);
+        return [c0[0]+(c1[0]-c0[0])*t, c0[1]+(c1[1]-c0[1])*t, c0[2]+(c1[2]-c0[2])*t];
+      }
+    }
+    return STOPS[STOPS.length-1][1];
+  }
+
+  function profileRow(motion, prob, phase){
+    const row = [];
+    for (let i = 0; i < WF_W; i++) {
+      const base = 0.30 + 0.16*Math.sin(i*0.55 + phase) + 0.09*Math.sin(i*1.7 + phase*0.7);
+      let v = base + (Math.random()-0.5)*0.09;
+      v += (motion/255) * 0.34 * Math.abs(Math.sin(i*0.92 + phase*2.4));
+      if (prob > 0.5) v += (Math.random()-0.42)*0.26;
+      row.push(Math.max(0, Math.min(1, v)));
+    }
+    return row;
+  }
+
+  function drawWaterfall(){
+    const img = wfCtx.createImageData(WF_W, WF_H);
+    for (let y = 0; y < WF_H; y++) {
+      const row = state.wf[y];
+      for (let x = 0; x < WF_W; x++) {
+        const c = colorFor(row ? row[x] : 0.06);
+        const o = (y*WF_W + x) * 4;
+        img.data[o] = c[0]; img.data[o+1] = c[1]; img.data[o+2] = c[2]; img.data[o+3] = 255;
+      }
+    }
+    wfCtx.putImageData(img, 0, 0);
+  }
+
+  for (let i = 0; i < WF_H; i++) state.wf.push(profileRow(0, 0, i*0.4));
+
+  // ---------------------------------------------------------------- meter + legend
+  (function buildMeter(){
+    const m = $("meter");
+    for (let i = 0; i < 24; i++) m.appendChild(document.createElement("i"));
+  })();
+
+  (function buildLegend(){
+    const box = $("legend");
+    LEGEND.forEach(key => {
+      const s = document.createElement("span");
+      const b = document.createElement("b");
+      b.style.background = ACTIVITY[key].color;
+      s.appendChild(b);
+      s.appendChild(document.createTextNode(ACTIVITY[key].short));
+      box.appendChild(s);
+    });
+  })();
+
+  // ---------------------------------------------------------------- phase control
+  function enterPhase(idx, silent){
+    const prev = PHASES[state.phase];
+    state.phase = idx;
+    state.phaseElapsed = 0;
+    const p = PHASES[idx];
+
+    if (!silent && prev && prev.activity !== p.activity) {
+      state.transitions.unshift({t: state.elapsed, from: prev.activity, to: p.activity});
+      if (state.transitions.length > 5) state.transitions.pop();
+      state.activitySince = state.elapsed;
+      state.raster[RASTER_N - 1] = p.activity;
+      renderTransitions();
+    }
+    state.activity = p.activity;
+
+    state.acked = false;
+    state.ackTime = null;
+
+    if (p.state === "confirmed") state.confirmed++;
+    if (p.state === "uncertain") state.escalated++;
+
+    state.log.unshift({
+      t: state.elapsed, state: p.state, reason: p.reason,
+      prob: p.prob, fall: p.fall,
+      latency: p.state === "normal" ? null : (0.22 + Math.random()*0.55).toFixed(2)
+    });
+    if (state.log.length > 7) state.log.pop();
+
+    const entry = state.log[0];
+    state.events.unshift({...entry});
+    if (state.events.length > 200) state.events.pop();
+
+    renderLog();
+    renderRaster();
+    renderTransitions();
+    if (state.activeTab === "events") renderEvents();
+    if (state.activeTab === "sensors") renderSensors();
+  }
+
+  // ---------------------------------------------------------------- simulation
+  let last = performance.now();
+  function loop(now){
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (!state.paused) step(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  function step(dt){
+    const p = PHASES[state.phase];
+    state.elapsed += dt;
+    state.phaseElapsed += dt;
+
+    if (state.auto && state.phaseElapsed >= p.dur) {
+      enterPhase((state.phase + 1) % PHASES.length);
+    }
+
+    const k = 1 - Math.pow(0.86, dt * 60);
+    const jitter = (Math.random() - 0.5) * (p.motion > 60 ? 8 : 1.6);
+    state.motion += ((p.motion + jitter) - state.motion) * k;
+    state.prob += (p.prob - state.prob) * k;
+    state.conf += (p.conf - state.conf) * k;
+    state.presence = p.presence;
+    state.fall = p.fall;
+
+    state.tickAcc += dt;
+    while (state.tickAcc >= 0.5) {
+      state.tickAcc -= 0.5;
+      state.windows++;
+      state.packets += Math.round(46 + Math.random()*6);
+      state.wfPhase += 0.35;
+      state.wf.unshift(profileRow(state.motion, state.prob, state.wfPhase));
+      if (state.wf.length > WF_H) state.wf.pop();
+      state.raster.push(state.activity);
+      if (state.raster.length > RASTER_N) state.raster.shift();
+      state.windowsLog.push({t: state.elapsed, activity: state.activity, motion: state.motion, prob: state.prob});
+      if (state.windowsLog.length > 240) state.windowsLog.shift();
+      drawWaterfall();
+      updateRose(state.wf[0]);
+      renderRaster();
+      if (state.activeTab === "sensors") { renderProfile(); renderSensors(); }
+      if (state.activeTab === "data") renderData();
+    }
+  }
+
+  // ---------------------------------------------------------------- render
+  function render(){
+    const p = PHASES[state.phase];
+    const stateKey = p.state;
+    const meta = STATE_META[stateKey];
+    const act = ACTIVITY[p.activity];
+
+    const field = $("field");
+    field.dataset.state = stateKey;
+    field.style.setProperty("--accent", meta.color);
+
+    const orb = $("orb");
+    const size = 46 + state.motion * 0.28;
+    orb.style.width = size + "px";
+    orb.style.height = size + "px";
+    orb.style.opacity = state.presence ? "1" : "0";
+
+    $("presenceTag").textContent = state.presence ? "presence" : "no presence";
+    $("presenceTag").classList.toggle("off", !state.presence);
+
+    $("meterLabel").textContent = "MOTION " + String(Math.round(state.motion)).padStart(3,"0") + "/255";
+    const lit = Math.round(state.motion / 255 * 24);
+    Array.from($("meter").children).forEach((el, i) => el.classList.toggle("on", i < lit));
+
+    // activity
+    $("actName").textContent = act.label;
+    $("actName").style.color = act.color;
+    $("actDot").style.background = act.color;
+    $("actConf").textContent = Math.round(state.conf * 100) + "%";
+    const bar = $("actBar");
+    bar.style.width = Math.round(state.conf * 100) + "%";
+    bar.style.background = act.color;
+    $("actStable").textContent = fmtTime(state.elapsed - state.activitySince);
+    $("actTrans").textContent = state.transitions.length;
+
+    // status
+    const acked = stateKey === "confirmed" && state.acked;
+    $("status").style.setProperty("--st", acked ? "#3b82f6" : meta.color);
+    $("status").classList.toggle("hide-ack", acked || stateKey !== "confirmed");
+    if (acked) {
+      $("statusTitle").textContent = "Fall confirmed — acknowledged";
+      $("statusReason").textContent =
+        "Acknowledged at " + fmtTime(state.ackTime) + ". Monitoring continues; a new event will alert again.";
+    } else {
+      $("statusTitle").textContent = meta.title;
+      $("statusReason").textContent = p.reason;
+    }
+
+    // metrics
+    $("mWindows").textContent = state.windows.toLocaleString();
+    $("mPackets").textContent = state.packets.toLocaleString();
+    $("mConfirmed").textContent = state.confirmed;
+    $("mEscalated").textContent = state.escalated;
+    $("mActivity").textContent = act.short;
+    $("mConfidence").textContent = Math.round(state.conf * 100) + "%";
+
+    // readouts
+    $("rdPresence").textContent = state.presence ? "Present" : "Clear";
+    $("rdPresenceDot").className = "dot" + (state.presence ? " ok" : "");
+    $("rdFall").textContent = state.fall ? "Asserted" : "Clear";
+    $("rdFall").style.color = state.fall ? "#d93a3a" : "";
+    $("rdFallDot").className = "dot" + (state.fall ? " bad" : "");
+    $("rdMotion").textContent = Math.round(state.motion);
+    $("rdMotionBar").style.width = Math.round(state.motion / 255 * 100) + "%";
+    $("rdProb").textContent = state.prob.toFixed(2);
+    $("rdProbBar").style.width = Math.round(state.prob * 100) + "%";
+    $("rdAge").textContent = (0.15 + Math.random()*0.12).toFixed(1) + " s";
+  }
+
+  function renderRaster(){
+    const box = $("raster");
+    box.innerHTML = "";
+    for (let i = 0; i < RASTER_N; i++) {
+      const b = document.createElement("i");
+      const key = state.raster[i] || "empty";
+      b.style.background = ACTIVITY[key].color;
+      b.title = ACTIVITY[key].label;
+      box.appendChild(b);
+    }
+  }
+
+  function renderTransitions(){
+    const box = $("transitions");
+    if (!state.transitions.length) {
+      box.innerHTML = '<div class="trans"><span class="t">—</span><span style="color:#9aa2ad">No transitions yet.</span></div>';
+      return;
+    }
+    box.innerHTML = state.transitions.map(tr => `
+      <div class="trans">
+        <span class="t">${fmtTime(tr.t)}</span>
+        <span>${ACTIVITY[tr.from].short}</span>
+        <span class="arrow">→</span>
+        <span>${ACTIVITY[tr.to].short}</span>
+        <span class="now" style="background:${ACTIVITY[tr.to].color}"></span>
+      </div>`).join("");
+  }
+
+  function renderLog(){
+    const body = $("logBody");
+    body.innerHTML = state.log.map(e => `
+      <tr>
+        <td class="num" style="color:#68707d">${fmtTime(e.t)}</td>
+        <td><span class="tag ${e.state}">${STATE_META[e.state].title}</span></td>
+        <td class="reason">${e.reason}</td>
+        <td class="num">${e.prob.toFixed(2)}</td>
+        <td>${e.fall ? '<span class="tag confirmed">yes</span>' : '<span style="color:#9aa2ad">clear</span>'}</td>
+      </tr>`).join("");
+  }
+
+  function fmtTime(sec){
+    if (sec == null) return "—";
+    const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+    return String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
+  }
+
+  // ---------------------------------------------------------------- tab views
+  const VIEWS = ["overview", "sensors", "events", "data"];
+  const TAB_TITLES = {
+    overview: "Room 1 — live sensing",
+    sensors: "Room 1 — sensors",
+    events: "Room 1 — events",
+    data: "Room 1 — data"
+  };
+
+  function switchTab(name, push){
+    if (!VIEWS.includes(name)) name = "overview";
+    state.activeTab = name;
+
+    document.querySelectorAll(".topnav .tab").forEach(btn => {
+      const on = btn.dataset.tab === name;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
+
+    VIEWS.forEach(v => {
+      const el = document.getElementById("view-" + v);
+      if (el) el.classList.toggle("hidden", v !== name);
+    });
+
+    $("commonMetrics").classList.toggle("hidden", name !== "overview");
+    $("pageTitle").textContent = TAB_TITLES[name];
+
+    if (name === "sensors") { renderProfile(); renderSensors(); }
+    if (name === "events") renderEvents();
+    if (name === "data") renderData();
+
+    if (push) {
+      try { history.replaceState(null, "", "#" + name); } catch (err) { /* file:// */ }
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function renderProfile(){
+    const row = state.wf[0] || [];
+    const box = $("profileBars");
+    if (!box.children.length) {
+      for (let i = 0; i < WF_W; i++) box.appendChild(document.createElement("i"));
+    }
+    Array.from(box.children).forEach((el, i) => {
+      const v = row[i] || 0;
+      el.style.height = (6 + v * 94) + "%";
+      el.title = "subcarrier " + i + " · " + v.toFixed(2);
+    });
+  }
+
+  function renderSensors(){
+    const p = PHASES[state.phase];
+    const meta = STATE_META[p.state];
+    $("snFusion").textContent = meta.title;
+    $("snFusion").style.color = meta.color;
+    $("snPackets").textContent = state.packets.toLocaleString();
+    const rate = Math.round(state.packets / Math.max(1, state.windows * 0.5));
+    $("snRate").textContent = rate.toLocaleString() + " pkt/s";
+    $("snRadarFrames").textContent = Math.floor(state.elapsed * 5).toLocaleString();
+    $("snAge").textContent = (0.15 + Math.random() * 0.12).toFixed(1) + " s";
+    $("snCrc").textContent = "0";
+    $("snDrops").textContent = "0";
+    $("snLatency").textContent = (8 + Math.round(Math.random() * 7)) + " ms";
+  }
+
+  function renderEvents(){
+    const confirmed = state.events.filter(e => e.state === "confirmed");
+    $("evTotal").textContent = state.events.length;
+    $("evConfirmed").textContent = confirmed.length;
+    $("evEscalated").textContent = state.events.filter(e => e.state === "uncertain").length;
+    $("evAcked").textContent = state.ackSet.size;
+
+    const box = $("fallList");
+    if (!confirmed.length) {
+      box.innerHTML = '<div class="fall-empty">No confirmed fall in this session.</div>';
+    } else {
+      box.innerHTML = confirmed.slice(0, 6).map(e => `
+        <div class="fall-item">
+          <div class="fh"><i></i> Fall confirmed</div>
+          <div class="fm">
+            at ${fmtTime(e.t)} · latency ${e.latency == null ? "—" : e.latency + " s"} ·
+            ${state.ackSet.has(e.t) ? "acknowledged" : "awaiting acknowledgement"}
+          </div>
+        </div>`).join("");
+    }
+
+    $("evBody").innerHTML = state.events.length
+      ? state.events.slice(0, 20).map(e => `
+        <tr>
+          <td class="num" style="color:#68707d">${fmtTime(e.t)}</td>
+          <td><span class="tag ${e.state}">${STATE_META[e.state].title}</span></td>
+          <td class="reason">${e.reason}</td>
+          <td class="num">${e.prob.toFixed(2)}</td>
+          <td>${e.fall ? '<span class="tag confirmed">yes</span>' : '<span style="color:#9aa2ad">clear</span>'}</td>
+          <td class="num" style="color:#68707d">${e.latency == null ? "—" : e.latency + " s"}</td>
+        </tr>`).join("")
+      : '<tr><td colspan="6" class="ev-empty">No decisions yet.</td></tr>';
+  }
+
+  function updatePaths(){
+    const raw = $("sessionInput").value.trim() || "unlabelled";
+    const safe = raw.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^\.+/, "") || "unlabelled";
+    const dir = "dataset/sessions/" + safe;
+    $("pathWindows").textContent = dir + "/windows.csv";
+    $("pathEvents").textContent = dir + "/events.csv";
+  }
+
+  function renderData(){
+    $("dataWindows").textContent = state.windows.toLocaleString();
+    $("dataEvents").textContent = state.events.length;
+    $("dataConfirmed").textContent = state.events.filter(e => e.state === "confirmed").length;
+    $("csvState").textContent = $("writeCsv").checked ? "writing" : "paused";
+    updatePaths();
+  }
+
+  function downloadCSV(filename, rows){
+    const csv = rows.map(row => row.map(cell => {
+      const s = String(cell == null ? "" : cell);
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  // ---------------------------------------------------------------- controls
+  document.querySelectorAll("[data-phase]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const v = btn.dataset.phase;
+      document.querySelectorAll("[data-phase]").forEach(b => b.classList.remove("on"));
+      btn.classList.add("on");
+      if (v === "auto") {
+        state.auto = true;
+        state.paused = false;
+        $("pause").textContent = "Pause";
+        enterPhase(1);
+      } else {
+        state.auto = false;
+        state.paused = false;
+        $("pause").textContent = "Pause";
+        enterPhase(Number(v));
+      }
+    });
+  });
+
+  $("pause").addEventListener("click", () => {
+    state.paused = !state.paused;
+    $("pause").textContent = state.paused ? "Resume" : "Pause";
+  });
+
+  $("ackBtn").addEventListener("click", () => {
+    state.acked = true;
+    state.ackTime = state.elapsed;
+    const latest = state.events.find(e => e.state === "confirmed");
+    if (latest) state.ackSet.add(latest.t);
+    render();
+    if (state.activeTab === "events") renderEvents();
+  });
+
+  // tabs
+  document.querySelectorAll(".topnav .tab").forEach(btn => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab, true));
+  });
+
+  document.querySelector(".topnav").addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const tabs = Array.from(document.querySelectorAll(".topnav .tab"));
+    const i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    const next = tabs[(i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+    next.focus();
+    switchTab(next.dataset.tab, true);
+  });
+
+  window.addEventListener("hashchange", () => {
+    switchTab((location.hash || "#overview").slice(1), false);
+  });
+
+  // data tab
+  $("sessionInput").addEventListener("input", updatePaths);
+  $("writeCsv").addEventListener("change", () => {
+    if (state.activeTab === "data") renderData();
+  });
+
+  $("dlWindows").addEventListener("click", () => {
+    downloadCSV("windows.csv", [
+      ["t", "activity", "radar_motion", "csi_prob"],
+      ...state.windowsLog.map(w => [w.t.toFixed(1), w.activity, Math.round(w.motion), w.prob.toFixed(3)])
+    ]);
+  });
+
+  $("dlEvents").addEventListener("click", () => {
+    downloadCSV("events.csv", [
+      ["t", "state", "reason", "csi_prob", "radar_fall", "latency_s"],
+      ...state.events.map(e => [e.t.toFixed(1), e.state, e.reason, e.prob.toFixed(3), e.fall ? 1 : 0, e.latency == null ? "" : e.latency])
+    ]);
+  });
+
+  // ---------------------------------------------------------------- boot
+  // Start as a session already in progress, so the history strip and the
+  // transition list are populated instead of empty on first paint.
+  state.elapsed = 46;
+  state.raster = [
+    ...new Array(36).fill("sitting"),
+    ...new Array(8).fill("standing"),
+    ...new Array(16).fill("walking")
+  ];
+  state.transitions = [
+    {t: 38, from: "standing", to: "walking"},
+    {t: 34, from: "sitting", to: "standing"}
+  ];
+  state.activity = "walking";
+  state.activitySince = 38;
+  enterPhase(1, true);
+  state.activitySince = 38;
+  drawWaterfall();
+  updateRose(state.wf[0]);
+  renderRaster();
+  render();
+  switchTab((location.hash || "#overview").slice(1), false);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

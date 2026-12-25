@@ -7,6 +7,9 @@ __pycache__/
 # streamlit local state -- credentials must never be committed
 .streamlit/credentials.toml
 
+# ceiling ESP32 Wi-Fi credentials (copy wifi_config.example.h)
+firmware/radar_bridge_wifi/wifi_config.h
+
 # generated data: recordings are large and machine-specific
 dataset/*.csv
 dataset/models/

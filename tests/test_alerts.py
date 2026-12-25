@@ -11,7 +11,7 @@ import wave
 
 import numpy as np
 
-from software.alerts import chime_due, chime_wav, notify_due
+from software.alerts import board_alert_due, chime_due, chime_wav, notify_due
 
 
 def _read(data: bytes) -> tuple[wave._wave_params, np.ndarray]:
@@ -107,3 +107,23 @@ def test_no_confirmation_means_no_notification():
     state: dict = {}
     assert notify_due(None, state) is False
     assert state == {}
+
+
+def _snapshot(state: str, synthetic: bool = False) -> dict:
+    return {"state": state, "synthetic": synthetic}
+
+
+def test_board_output_is_on_while_a_confirmed_alert_is_unacknowledged():
+    assert board_alert_due(_snapshot("confirmed"), audio=True, acknowledged=False) is True
+
+
+def test_board_output_stays_off_when_acknowledged_or_muted_or_not_confirmed():
+    assert board_alert_due(_snapshot("confirmed"), audio=True, acknowledged=True) is False
+    assert board_alert_due(_snapshot("confirmed"), audio=False, acknowledged=False) is False
+    for state in ("normal", "candidate", "uncertain"):
+        assert board_alert_due(_snapshot(state), audio=True, acknowledged=False) is False
+
+
+def test_board_output_is_never_driven_by_a_simulation():
+    snap = _snapshot("confirmed", synthetic=True)
+    assert board_alert_due(snap, audio=True, acknowledged=False) is False

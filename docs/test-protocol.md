@@ -76,7 +76,15 @@ automatically. For each event also note, by hand:
 * start and end timestamp,
 * whether the system confirmed, escalated or stayed normal,
 * anything that disturbed the room (fan on, door open, someone walked past),
-* the radar mount height in centimetres — it must match `INSTALL_HEIGHT_CM`.
+* the radar mount height in centimetres — it must match `INSTALL_HEIGHT_CM`
+  on the Option H ceiling board (`radar_bridge_bt.ino`),
+* the hardware layout in use: **Option H** (classic ESP32 ceiling node →
+  Bluetooth dongle COM port + board B USB CSI port) is the default; note any
+  session run on the Option B bench fallback or Option C Wi-Fi alternative so
+  results are never pooled across layouts,
+* whether board B's optional GPIO 6 red LED / active buzzer was fitted and
+  working (it is an output only — it does not change the data, but note it if
+  you use it as a local alert check).
 
 ## Metrics
 

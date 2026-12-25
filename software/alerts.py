@@ -66,6 +66,20 @@ def notify_due(confirmed_ts: float | None, state: dict) -> bool:
     return True
 
 
+def board_alert_due(snapshot: dict, audio: bool, acknowledged: bool) -> bool:
+    """Whether receiver board B's GPIO 6 red LED / buzzer should be on now.
+
+    It mirrors the laptop's local alert, not the remote channels: on while a
+    confirmed alert is live and unacknowledged, off once acknowledged or the
+    state clears, off when the audible-alert toggle is off, and never driven by
+    a simulated run. The host re-sends ON as a heartbeat; the firmware has its
+    own timeout if the monitor stops.
+    """
+    if not audio or acknowledged or snapshot.get("synthetic"):
+        return False
+    return snapshot.get("state") == "confirmed"
+
+
 def chime_wav(freq: float = 880.0, seconds: float = 0.7, rate: int = 16000) -> bytes:
     """A short two-tone chime as a mono 16-bit WAV.
 

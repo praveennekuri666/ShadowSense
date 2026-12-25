@@ -25,11 +25,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
+# Sketch -> board family. The ceiling radar node is a normal classic ESP32,
+# not the ESP32-S3 used by the CSI and USB radar boards.
 SKETCHES = [
-    "firmware/transmitter",
-    "firmware/receiver",
-    "firmware/receiver_merged",
-    "firmware/radar_bridge",
+    ("firmware/transmitter", "esp32s3"),
+    ("firmware/receiver", "esp32s3"),
+    ("firmware/receiver_merged", "esp32s3"),
+    ("firmware/radar_bridge", "esp32s3"),
+    ("firmware/radar_bridge_wifi", "esp32"),
+    ("firmware/radar_bridge_bt", "esp32"),
 ]
 
 # Matches docs/wiring.md: USB-CDC on, 16 MB flash, OPI PSRAM (N16R8 boards).
@@ -37,6 +41,7 @@ FQBN = os.environ.get(
     "SHADOWSENSE_FQBN",
     "esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc,PSRAM=opi,FlashSize=16M",
 )
+CLASSIC_FQBN = os.environ.get("SHADOWSENSE_CLASSIC_FQBN", "esp32:esp32:esp32")
 
 
 def _python() -> str:
@@ -105,13 +110,14 @@ def verify_firmware(clean: bool = False) -> bool | None:
         # fails with "file format not recognized" -- which looks like a code bug.
         shutil.rmtree(build_dir, ignore_errors=True)
         print("\n[firmware] build cache cleared")
-    for sketch in SKETCHES:
+    for sketch, board in SKETCHES:
+        fqbn = CLASSIC_FQBN if board == "esp32" else FQBN
         ok = _run(
             [
                 cli,
                 "compile",
                 "--fqbn",
-                FQBN,
+                fqbn,
                 "--build-path",
                 str(build_dir / Path(sketch).name),
                 sketch,

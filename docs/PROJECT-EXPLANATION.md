@@ -87,43 +87,55 @@ That bet is the experiment. It has not been measured yet.
 ## 4. System architecture
 
 ```
-                        ROOM
-   ┌──────────────────────────────────────────────────────────┐
-   │                                                          │
-   │   Board A (ESP32-S3)                Board B (ESP32-S3)   │
-   │   transmitter.ino                   receiver_merged.ino  │
-   │   SoftAP + UDP flood                STA + promiscuous     │
-   │   channel 6, 100 pkt/s              + CSI capture         │
-   │        │                                  │               │
-   │        │ 2.4 GHz Wi-Fi                   │ UART1           │
-   │        └──────────────►                   │ 115200          │
-   │                                     C1001 60 GHz radar    │
-   │                                           │               │
-   │                                           │ USB-C 921600  │
-   └───────────────────────────────────────────┼───────────────┘
-                                               ▼
-                                   ┌───────────────────────┐
-                                   │   Laptop (Python)     │
-                                   │                       │
-                                   │  protocol.py          │  frame decode + CRC
-                                   │  sources.py           │  serial / simulator
-                                   │  pipeline.py          │  windowizer + engine
-                                   │  features.py          │  13-feature vector
-                                   │  detector.py          │  CSI fall probability
-                                   │  activity.py          │  7-class activity
-                                   │  fusion.py            │  4-state decision
-                                   │  logger.py            │  CSV + session.json
-                                   │  alerts.py            │  chime
-                                   │  notifications.py     │  toast + Telegram
-                                   └───────────┬───────────┘
-                                               │
-                        ┌──────────────────────┼──────────────────────┐
-                        ▼                      ▼                      ▼
-                 dashboard/app.py      dashboard/monitor.py     CLI tools
-                 synthetic demo        live engine view         run_sim.py
-                 (never measured)      (sim or hardware)        evaluate.py
-                                                                train.py
+              ROOM (Option H — selected layout)
+   ┌───────────────────────────────────────────────────────────────┐
+   │                                                               │
+   │   Board A (ESP32-S3)                 Board B (ESP32-S3)       │
+   │   transmitter.ino                    receiver.ino             │
+   │   SoftAP + UDP flood                 STA + promiscuous        │
+   │   channel 6, 100 pkt/s               + CSI capture (CSI only) │
+   │        │                                   │                  │
+   │        │ 2.4 GHz Wi-Fi                      │ USB-C 921600     │
+   │        └──────────────►                    │                  │
+   │                                            │                  │
+   │   Ceiling: C1001 60 GHz radar              │                  │
+   │        │ UART2 115200 (GPIO16/17)          │                  │
+   │        ▼                                   │                  │
+   │   Board C (classic ESP32, radar_bridge_bt) │                  │
+   │   5 V/1 A adapter · Bluetooth Classic SPP  │                  │
+   └──────────────────────────┬─────────────────┼──────────────────┘
+                              │ Bluetooth SPP   │ USB (CSI)
+                              ▼ (USB dongle)    ▼
+                  ┌───────────────────────────────────────────┐
+                  │            Laptop (Python)                │
+                  │  CSI port = board B USB                   │
+                  │  Radar port = Bluetooth outgoing COM      │
+                  │                                           │
+                  │  protocol.py          frame decode + CRC  │
+                  │  sources.py           serial/UDP/simulator│
+                  │  pipeline.py          windowizer + engine │
+                  │  features.py          13-feature vector   │
+                  │  detector.py          CSI fall probability│
+                  │  activity.py          7-class activity    │
+                  │  fusion.py            4-state decision    │
+                  │  logger.py            CSV + session.json  │
+                  │  alerts.py            chime               │
+                  │  notifications.py     toast + Telegram    │
+                  └───────────────┬───────────────────────────┘
+                                  │
+                  ┌───────────────┼───────────────┐
+                  ▼               ▼               ▼
+          dashboard/app.py  dashboard/monitor.py  CLI tools
+          synthetic demo    live engine view      run_sim.py
+          (never measured)  (sim or hardware)     evaluate.py
+                                                    train.py
 ```
+
+Bench fallback (Option B): the radar moves to board B UART1 (GPIO4/5) and
+`receiver_merged.ino` sends CSI + radar on board B's single USB cable; the host
+uses `Radar port = none`. Wi-Fi alternative (Option C): board C runs
+`radar_bridge_wifi.ino` and sends radar frames on UDP 5556, either relayed by
+board B or read directly by the monitor.
 
 The important architectural rule: **the simulator and the hardware use the same
 engine**. `dashboard/app.py` is a separate synthetic demonstration; the real
@@ -156,8 +168,7 @@ and no special sensor.
   - The payload is irrelevant; it only has to exist so there is a frame to
     measure.
 
-- **Board B — `firmware/receiver/receiver.ino` or
-  `firmware/receiver_merged/receiver_merged.ino`**
+- **Board B — `firmware/receiver/receiver.ino` (Option H, CSI only)**
   - Joins board A’s AP as a station. It must stay associated or the radio
     leaves the channel.
   - Enables promiscuous mode and CSI capture.
@@ -165,9 +176,21 @@ and no special sensor.
     FreeRTOS queue and returns immediately. It never blocks and never prints.
   - A separate loop drains the queue and writes framed CSI packets to USB at
     921600 baud.
-  - The merged sketch also reads the radar on UART1 and writes radar frames to
-    the same USB cable. The host routes by frame type, so the dashboard uses
-    `Radar port = none`.
+  - In the selected Option H layout board B carries **CSI only**; the radar is
+    on board C at the ceiling. The bench fallback `receiver_merged.ino` also
+    reads the radar on UART1 (GPIO4/5) and writes radar frames to the same USB
+    cable, so the dashboard uses `Radar port = none`; the Wi-Fi alternative
+    `receiver_merged.ino` with `USE_LOCAL_RADAR = false` relays UDP 5556 radar
+    from board C over the same USB cable.
+
+- **Board C — `firmware/radar_bridge_bt/radar_bridge_bt.ino` (Option H,
+  classic ESP32 at the ceiling)**
+  - Reads the C1001 over UART2 (GPIO16/17) at 5 Hz.
+  - Sends the same 16-byte `AA 55` radar frames over **Bluetooth Classic SPP**
+    (`BluetoothSerial`) as `ShadowSense-Radar`, PIN `1234`.
+  - Windows exposes the paired dongle as an outgoing COM port; the monitor
+    opens it as its Radar port, so no host protocol change is needed. The
+    Wi-Fi alternative `radar_bridge_wifi.ino` sends the same frames on UDP 5556.
 
 **The physical setup matters.**
 
@@ -196,11 +219,15 @@ code to install on the radar.
 **How ShadowSense reads it.**
 
 - The C1001 connects over UART at 115200 8N1.
-- In the recommended build it shares board B:
-  - `C1001 VIN → board B 5V` (never 3V3)
-  - `C1001 GND → board B GND`
-  - `C1001 TX → GPIO 4` (UART1 RX)
-  - `C1001 RX → GPIO 5` (UART1 TX)
+- In the selected **Option H** build it sits on a classic ESP32 at the ceiling
+  (board C), which streams radar frames to the laptop over Bluetooth Classic SPP:
+  - `C1001 VIN → board C VIN/5V` (never 3V3; board C on a 5 V / 1 A adapter)
+  - `C1001 GND → board C GND`
+  - `C1001 TX → GPIO 16` (UART2 RX, RX2)
+  - `C1001 RX → GPIO 17` (UART2 TX, TX2)
+- The **Option B bench fallback** shares board B instead:
+  `VIN → board B 5V`, `GND → board B GND`, `TX → GPIO 4` (UART1 RX),
+  `RX → GPIO 5` (UART1 TX).
 - The firmware calls the verified `DFRobot_HumanDetection` V1.0 API:
   - `radar.begin()`
   - `radar.configWorkMode(radar.eFallingMode)` — **required**; without it
@@ -279,7 +306,10 @@ serial reads split frames at arbitrary byte boundaries.
   idle → walking → idle (62 s total). The bend is a deliberate look-alike.
 - **`SerialSource`** — opens one or two serial ports in background threads,
   decodes frames, and pushes packets into a queue. It records port errors so
-  the dashboard can show them.
+  the dashboard can show them. In Option H the two ports are board B's USB COM
+  port (CSI) and the Bluetooth outgoing COM port (radar); the radar port is an
+  ordinary serial port as far as the host is concerned. Option C can replace the
+  radar serial port with a UDP listener on 5556.
 
 Both are indistinguishable to the engine except for the `synthetic` flag.
 
@@ -443,17 +473,17 @@ radar is 5 Hz and windows are 2 s wide.
 
 ## 8. Alerts and the human in the loop
 
-The on-board buzzer and LED were deliberately **not fitted**. Alerting is
-host-side, which keeps the electronics simple and makes the alert path
-testable without a person falling.
-
-Three channels:
+Alerting is host-side, with one **optional on-board output**: receiver board B
+has a red LED or active buzzer on **GPIO 6** (`docs/wiring.md` "Alerts"). The
+laptop chime, Windows toast and Telegram remain the primary channels; the board
+output mirrors the local alert and is easy to test without a person falling.
 
 | Channel | Needs | Notes |
 |---|---|---|
 | Laptop chime | nothing | Generated 880 Hz two-partial tone, 0.7 s, played from memory via `winsound` on Windows |
 | Windows toast | Windows 10/11 | PowerShell WinRT API, app ID `ShadowSense`, no install or admin |
 | Telegram | bot token + numeric chat ID | Env vars only, never in source |
+| Board B red LED / active buzzer | optional LED + 330 Ω or buzzer driver on GPIO 6 | Host→board `ALERT` frame (`0x04`, 1 byte) written on board B's USB CSI port; ON while a confirmed alert is unacknowledged, heartbeat every 1 s, OFF on acknowledge/clear/close, 3 s board fail-safe timeout; **Send test alert** pulses it ~2 s. Firmware compiles clean 2026-12-25; not yet flashed or run on hardware. |
 
 Rules:
 
@@ -461,14 +491,22 @@ Rules:
   timeout. A failed Telegram request cannot delay or stop the local alarm.
 - **One alert per event.** Confirmation is latched; the chime and the remote
   notification each have their own “already sent” latch.
+- **Board output mirrors the local alert, not the remote channels.**
+  `board_alert_due()` in `software/alerts.py` is true only for a real hardware
+  run with **Audible alert** on, state `confirmed` and not acknowledged. Only the
+  laptop operator session writes to board B's serial port; remote viewers and
+  simulated runs cannot drive GPIO 6. If the heartbeat stops, the firmware turns
+  GPIO 6 off after 3 s.
 - **Simulation never pages anyone.** `dashboard/monitor.py` checks
   `snapshot["synthetic"]` and blocks toast/Telegram for simulated runs.
 - **Test alerts are unmistakable.** They are headed
-  `SHADOWSENSE TEST ALERT / No fall detected`, never the fall text.
-- **Acknowledge** hides the red state without resetting the session; a new
-  confirmed event alerts again.
+  `SHADOWSENSE TEST ALERT / No fall detected`, never the fall text. In Hardware
+  mode **Send test alert** also pulses board B GPIO 6 for ~2 s.
+- **Acknowledge** hides the red state without resetting the session and turns
+  board B's output off; a new confirmed event alerts again.
 - **Failure isolation.** Notification functions catch every exception and
-  return `False`; the local chime never depends on them.
+  return `False`; the local chime never depends on them. A failed board serial
+  write is recorded in `source.errors` and never raises.
 
 Credentials come only from:
 
@@ -672,21 +710,35 @@ type, classes and creation time.
 | Sketch | Board | Role |
 |---|---|---|
 | `firmware/transmitter` | A | SoftAP + UDP flood at 100 Hz |
-| `firmware/receiver` | B | CSI capture only |
-| `firmware/receiver_merged` | B | CSI + radar on one USB cable (recommended) |
-| `firmware/radar_bridge` | B or third board | Radar only |
+| `firmware/receiver` | B | CSI capture only (**Option H selected**) |
+| `firmware/receiver_merged` | B | CSI + radar on one USB cable (**Option B bench fallback**); also relays UDP 5556 radar (**Option C**) |
+| `firmware/radar_bridge` | B or third board | Radar only (USB, bench test) |
+| `firmware/radar_bridge_bt` | ceiling, classic ESP32 (board C) | Radar only → Bluetooth Classic SPP at 5 Hz, `ShadowSense-Radar` PIN 1234 (GPIO16/17, UART2) (**Option H selected**) |
+| `firmware/radar_bridge_wifi` | ceiling, classic ESP32 (board C) | Radar only → Wi-Fi UDP 5556 at 5 Hz (GPIO16/17, UART2) (**Option C alternative**) |
 
-All four **compile clean** with `arduino-cli 1.6.0`, ESP32 core 3.3.12, and
-`DFRobot_HumanDetection` 1.0.0. None has been flashed.
+Both board B receiver sketches (`receiver`, `receiver_merged`) also parse the
+host→board `ALERT` frame (`0x04`) on USB and drive GPIO 6 HIGH/LOW for the
+optional red LED or active buzzer.
 
-Flash/RAM usage:
+All six sketches **compiled clean** with `arduino-cli 1.6.1`, ESP32 core
+3.3.12 and `DFRobot_HumanDetection` 1.0.0 on 2026-12-25: the four ESP32-S3
+sketches (FQBN `esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc,PSRAM=opi,FlashSize=16M`)
+including the UDP relay and host→board alert output, and the two classic-ESP32
+ceiling sketches (FQBN `esp32:esp32:esp32`). `radar_bridge_bt` first failed to
+compile because `SerialBT.setPin` needs two arguments and must run after
+`SerialBT.begin()`; that was fixed and the compile now passes. **None has been
+flashed or run on hardware.**
+
+Flash/RAM usage (2026-12-25):
 
 | Sketch | Flash | RAM |
 |---|---|---|
 | `transmitter` | 878,207 B (67%) | 47,028 B (14%) |
-| `receiver` | 868,143 B (66%) | 45,340 B (13%) |
-| `receiver_merged` | 879,335 B (67%) | 45,356 B (13%) |
+| `receiver` | 868,539 B (66%) | 45,364 B (13%) |
+| `receiver_merged` | 891,435 B (68%) | 47,052 B (14%) |
 | `radar_bridge` | 313,916 B (23%) | 22,824 B (6%) |
+| `radar_bridge_wifi` | 892,172 B (68%) | 47,376 B (14%) |
+| `radar_bridge_bt` | 1,061,320 B (80%) | 41,908 B (12%) |
 
 ### 13.2 Bill of materials
 
@@ -697,54 +749,76 @@ Flash/RAM usage:
 | 3 | USB-C **data** cables | 2 | ₹150–250 each |
 | 4 | Female–female Dupont jumpers | 6–10 | ₹100 |
 | 5 | 5 V power bank / charger (≥1 A) | 1 | owned or ~₹500 |
-| 6 | LED + 330 Ω resistor (optional) | 1 | ₹10 |
+| 6 | Red LED + 330 Ω resistors for board B GPIO 6 fall alert (status LED GPIO 7); optional active buzzer + NPN driver | 1–2 | ₹10–20 (buzzer parts ≈₹30–80) |
 | 7 | 100 µF capacitor (optional) | 1 | ₹10 |
 | 8 | Radar ceiling mount, non-metal | 1 | ₹150–400 |
 | 9 | Fall mat | 1 | ₹0–800 (safety) |
+| 10 | Classic ESP32-WROOM-32 DevKit (board C, Option H) | 1 | ₹400–650 |
+| 11 | USB Bluetooth dongle (Classic SPP / Windows COM port, Option H) | 1 | ₹300–700 |
+| 12 | 5 V / 1 A USB adapter + cable for board C | 1 | ₹0 if owned, else ₹200–400 |
 
-Expected total: **₹5,400–6,200**, inside the ₹7,000 cap.
+Expected hybrid kit total: **₹5,400–6,200**. Option H adds roughly **₹700–1,700**
+(board C, dongle, adapter), so the selected build lands around **₹6,100–7,900**
+and can exceed the ₹7,000 cap — confirm prices and revisit the cap, or use
+Option B until board C and the dongle arrive.
 
 **Do not substitute** an LD2410 / 24 GHz presence sensor. It detects presence
 and micro-motion, not falls, and the radar half of the project silently
-disappears. Do not add a camera, buzzer or relay.
+disappears. Do not use an ESP32-S3 as board C (BLE only, no Bluetooth Classic
+SPP). Do not add a camera or relay; the only on-board output is board B's
+optional GPIO 6 red LED / active buzzer (never a bare buzzer straight from the
+pin).
 
-### 13.3 Build order
+### 13.3 Build order (Option H)
 
 1. Solder the 6-pin header to the radar if loose.
-2. Solder headers to the ESP32 boards if needed.
-3. Wire 5V, GND, TX→GPIO4, RX→GPIO5. **TX and RX cross.**
-4. Fit the optional LED.
+2. Solder headers to the three ESP32 boards if needed (A/B S3, C classic ESP32).
+3. Wire the radar to **board C**: 5V→VIN, GND→GND, TX→GPIO16, RX→GPIO17.
+   **TX and RX cross.** (Option B fallback: board B GPIO4/5.)
+4. Fit board B's optional LEDs/buzzer driver: status LED on GPIO 7, red alert
+   LED (GPIO 6 → 330 Ω → anode → cathode → GND) or active buzzer via NPN
+   transistor on GPIO 6.
 5. Photograph the wiring.
-6. Check with a multimeter: 5 V to GND is not a short; no 5 V to 3V3 bridge.
-7. Power board A first, then board B.
+6. Check with a multimeter: 5 V to GND is not a short; no 5 V to 3V3 bridge;
+   radar VIN goes to the 5 V pin, not 3V3.
+7. Power board A first, then board B (USB), then board C from the 5 V / 1 A
+   adapter; plug the USB Bluetooth dongle into the laptop, pair
+   `ShadowSense-Radar` (PIN `1234`) and note the outgoing COM port.
 
-Board settings: `ESP32S3 Dev Module`, **USB CDC On Boot: Enabled** (otherwise
-the USB port stays silent), Flash 16 MB, PSRAM OPI, upload 921600.
-
-The verified `arduino-cli` FQBN:
+Board A/B settings: `ESP32S3 Dev Module`, **USB CDC On Boot: Enabled** (otherwise
+the USB port stays silent), Flash 16 MB, PSRAM OPI, upload 921600. The verified
+`arduino-cli` FQBN:
 
 ```text
 esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc,PSRAM=opi,FlashSize=16M
 ```
 
+Board C setting: Arduino board **ESP32 Dev Module**, FQBN `esp32:esp32:esp32`,
+Serial Monitor 115200, sketch `firmware/radar_bridge_bt/radar_bridge_bt.ino`.
+
 ### 13.4 Bring-up ladder
 
-Run these in order; each isolates one layer.
+Run these in order; each isolates one layer (Option H primary; Option B notes
+in parentheses).
 
 | # | Step | Pass looks like |
 |---|---|---|
 | 0 | Toolchain | `python tools/verify.py --firmware` → software PASS, firmware PASS |
-| 1 | Radar alone, DFRobot example | presence changes when you walk in |
-| 2 | Radar frames in `monitor.py` | Presence, Fall state, motion; no source errors |
-| 3 | CSI link | `csi ready channel=6`, rate near 100/s, `radar=1` |
+| 1 | Radar alone on board C (`radar_bridge_bt`) | `# radar ready height=270cm`, `# bt=ready … radar=1`; presence changes when you walk in |
+| 2 | Pair dongle and open radar port in `monitor.py` | `ShadowSense-Radar` paired (PIN `1234`); outgoing COM port opens; board C `client=1`, `sent` climbs ~5/s; Presence, Fall state, motion shown |
+| 3 | CSI link | board B `receiver.ino` (CSI only), board A `transmitter.ino`, A powered first: `csi ready channel=6`, rate near 100/s |
 | 4 | Hand wave between boards | movement chart and subcarrier profile move |
 | 5 | Stand still 30 s | movement settles, no alerts, state Normal |
 | 6 | Sit, bend, lie on mat | at most “Check on this”, never “Fall confirmed” |
-| 7 | Controlled fall on mat, two people | exactly one confirmation, chime + toast + Telegram |
-| 8 | Stand up and walk | alert clears; no repeat for the same event |
+| 7 | Controlled fall on mat, two people | exactly one confirmation, chime + toast + Telegram + board B red LED/buzzer until Acknowledge |
+| 8 | Stand up and walk | alert clears; board B output off; no repeat for the same event |
 
 A radar that answers but always returns zeros looks exactly like an empty room.
 If presence never changes in step 1, fix the radar before touching CSI.
+
+*Option B fallback:* step 1 flashes `radar_bridge` (or `receiver_merged`) to
+board B with the radar on GPIO4/5; step 2 uses Radar port = none once
+`receiver_merged` is flashed; step 3 expects `radar=1` in board B's status line.
 
 ### 13.5 Placement
 
@@ -756,33 +830,51 @@ detection diameter, cone clear of fans/curtains/cables, measured height written
 into `INSTALL_HEIGHT_CM`, floor zone marked so participants lie in the same
 place.
 
+**Bluetooth (Option H):** keep the laptop/dongle within roughly 10 m of board C
+in open air (ceilings/floors reduce range); keep the ceiling node away from
+metal and confirm `client=1` with a rising `sent` count before each session.
+Bluetooth shares 2.4 GHz with Wi-Fi, but 16 bytes at 5 Hz beside the 100 Hz CSI
+flood is negligible; if CSI rate drops sharply, move the dongle away from board
+B with a USB extension.
+
 ---
 
 ## 14. What has actually been verified
 
-Date: 2026-11-24 · Windows · Python 3.13 · Streamlit 1.67.
+Date: 2026-12-25 · Windows · Python 3.13 · Streamlit 1.67.
 
 | Check | Result |
 |---|---|
-| Test suite | **122 passed** |
+| Test suite | **149 passed** |
+| Remote live view | **verified** on localhost, LAN IP, and a real public SSH-relay link (read-only viewer, live metrics) |
+| Ceiling radar over Wi-Fi (normal ESP32 → UDP 5556) | host path **tested** (UDP listener, corrupt datagrams ignored, monitor option); firmware **compiles clean, not yet flashed or run on hardware** |
+| Ceiling radar over Bluetooth (normal ESP32 → SPP → laptop) | host path uses the existing two-port Hardware mode; firmware `radar_bridge_bt.ino` **compiles clean, not yet flashed or run on hardware**; no Bluetooth radio detected on this laptop (USB dongle required) |
+| Board B red LED / buzzer alert output (GPIO 6) | host path **tested** (`ALERT` frame encode/decode, 1 s heartbeat, OFF on acknowledge/close, failure isolation, simulated/remote-viewer gating, test-button pulse); firmware parser/output in `receiver.ino` / `receiver_merged.ino` **compiles clean, not yet flashed or run on hardware** |
 | Simulated scenario at 4×–40× | **PASS**: one fall confirmed, zero during bending |
 | Chime | **ok** |
 | Windows toast | **observed working** |
 | Telegram test message | **delivered to a real chat** |
-| `tools/verify.py --firmware` | **software PASS, firmware PASS** |
-| All four sketches compile | **yes** |
+| `tools/verify.py --firmware` | **software PASS** (149 checks + simulation) + **firmware PASS** (all six sketches compile, 2026-12-25) |
+| Sketches compile | **all six yes** (2026-12-25, arduino-cli 1.6.1, esp32 core 3.3.12): four ESP32-S3 + `radar_bridge_wifi` + `radar_bridge_bt` |
 | Hardware flashed | **no** |
 | Real CSI captured | **no** |
 | Real radar reading | **no** |
 | Real fall measured | **no** |
 
-The 122 tests cover framing and CRC (including split reads and garbage
-resync), window grid and burst recovery, feature extraction, the full 2×2
+The 149 tests cover framing and CRC (including split reads and garbage
+resync), the host-side Wi-Fi radar path (UDP `udp:5556` port parsing, radar
+frames arriving as datagrams, corrupt datagrams ignored), the host→board B
+`ALERT` frame (10-byte encode/decode, 1 s heartbeat, OFF on acknowledge/close,
+no-op without a CSI port, write-failure isolation, simulated/acknowledged/muted
+gating), window grid and burst recovery, feature extraction, the full 2×2
 fusion table, seven-class activity labelling (including that a still room
 reports `unknown`), fall and activity training paths (unknown labels and
 simulated rows refused), the synthetic generator and demo classifier, the
-simulation dashboard (`AppTest`), the live monitor, notification discovery and
-test messages, the one-notification-per-event latch, notification failure
+simulation dashboard (`AppTest`), the live monitor (including that a phone or
+tunnel visitor gets the read-only view with no controls), the remote access
+helpers (operator check, LAN URL, tunnel URLs, the built-in OpenSSH relay, and
+the public-link health check), notification discovery and test
+messages, the one-notification-per-event latch, notification failure
 isolation, per-session logging and path safety, session metadata, scoring rules
 and time-zone handling, the chime (including that a second fall is not silent
 and one fall cannot chime twice), missed-event and stale-radar counts.
@@ -814,6 +906,15 @@ Be explicit about this in any report or conversation:
 - The radar’s fall output has not been compared with its documentation on real
   hardware.
 - It is unknown whether CSI can hold ~100 Hz while streaming over USB.
+- No Bluetooth pairing, Classic SPP connection or COM-port stream has been
+  exercised: this laptop reported no Bluetooth radio. `radar_bridge_bt.ino`
+  compiles clean (2026-12-25) but has not been flashed or run on hardware.
+  Bluetooth range through a ceiling/floor is unmeasured.
+- Board B's GPIO 6 red LED / active buzzer output has never been exercised on
+  hardware: `receiver` and `receiver_merged` compile clean (2026-12-25) but
+  have not been flashed, and no LED or buzzer has been wired or measured. Only
+  the host-side ALERT framing, serial write, heartbeat and gating are
+  unit-tested.
 - It is unknown whether the model transfers to a new day or a new room.
 - No hardware-confirmed fall has reached Telegram. The same code path was used
   for the test message, but no fall has occurred.
@@ -858,13 +959,20 @@ These are enforced in code, not just stated in prose.
 | Radar library release differs | Wrong API calls | Compare with the installed example; API table in `wiring.md` |
 | No fall participant | Fatal to data collection | Book two people early; use a mat |
 | Moving cloth / fan in radar cone | False triggers | Keep cone clear; mount carefully |
+| Bluetooth dongle missing / BLE-only dongle | Option H ceiling node cannot pair | Buy a Classic-capable USB dongle early; use Option B or C meanwhile |
+| Board B GPIO 6 LED/buzzer not working or loading the pin | No local board alert; possible board reset | Use red LED + 330 Ω or active buzzer module / NPN driver; check `alarm=1` and **Send test alert** pulse; never bare buzzer from GPIO |
+| Bluetooth range through ceiling | Radar drops or lags | Keep dongle/laptop within ~10 m open air; USB extension; fall back to Option C |
 | CSI channel changes mid-session | Invalid dataset | Stay on channel 6; do not move boards |
 | Small dataset | Model overfits | Report the heuristic separately; do not ship a model trained on 300 windows |
 | Single room / single participant | No generalisation claim | State it as a limitation |
 
 Deliberate scope decisions:
 
-- **No on-board buzzer/LED.** Host-side alerts only. GPIO 6/8 remain reserved.
+- **Optional on-board alert on board B only.** GPIO 6 drives a red LED
+  (330 Ω) or an active buzzer via NPN transistor for confirmed, unacknowledged
+  alerts (host `ALERT` frame over USB; 1 s heartbeat; 3 s board timeout;
+  **Send test alert** pulses it ~2 s). GPIO 8 remains reserved for a future
+  button; board C and board A have no alarm output.
 - **Simulation is separate from hardware.** `app.py` never writes to
   `dataset/`.
 - **One room, one participant.** No multi-room or multi-person claim.
@@ -906,10 +1014,11 @@ ShadowSense/
 ├── config.py                  every tunable number, with units
 ├── run_sim.py                 headless runner + pass/fail check
 ├── tools/verify.py            tests + simulation + optional firmware compile
-├── tests/                     122 checks
+├── tools/share_monitor.py     live monitor + phone / other-laptop access
+├── tests/                     149 checks
 ├── software/
 │   ├── protocol.py            binary framing shared with firmware
-│   ├── sources.py             serial reader + scripted simulator
+│   ├── sources.py             serial + UDP radar readers + scripted simulator
 │   ├── signal_processing.py   Hampel, band-pass, spectral features
 │   ├── features.py            window → 13-feature vector
 │   ├── detector.py            CSI fall probability (heuristic or model)
@@ -917,8 +1026,9 @@ ShadowSense/
 │   ├── fusion.py              cross-sensor decision state machine
 │   ├── pipeline.py            windowizer + engine
 │   ├── logger.py              CSV + session.json
-│   ├── alerts.py              generated chime
+│   ├── alerts.py              generated chime + board B alert gate
 │   ├── notifications.py       Windows toast + Telegram
+│   ├── remote.py              operator check, LAN URL, tunnel helpers
 │   ├── synthetic_csi.py       demo generator + demo classifier
 │   ├── train.py               trains fall or activity model
 │   └── evaluate.py            scores decisions against a label sheet
@@ -927,9 +1037,11 @@ ShadowSense/
 │   └── monitor.py             live engine view (sim or hardware)
 ├── firmware/
 │   ├── transmitter/           board A: SoftAP + UDP flood
-│   ├── receiver/              board B: CSI only
-│   ├── receiver_merged/       board B: CSI + radar, one USB cable
-│   └── radar_bridge/          radar on its own board
+│   ├── receiver/              board B: CSI only (Option H selected) + GPIO 6 LED/buzzer alert output
+│   ├── receiver_merged/       board B: CSI + radar, one USB cable (Option B); relays UDP 5556 (Option C); GPIO 6 alert output
+│   ├── radar_bridge/          radar on its own ESP32-S3 (USB, bench test)
+│   ├── radar_bridge_bt/       ceiling radar on classic ESP32 → Bluetooth Classic SPP (Option H selected)
+│   └── radar_bridge_wifi/     ceiling radar on classic ESP32 → Wi-Fi UDP 5556 (Option C alternative)
 ├── docs/                      BOM, wiring, roadmap, test protocol,
 │                              alerts setup, verification, PRD compliance
 ├── simulation/wokwi/          circuit bench: diagram, sim firmware, replay
@@ -962,6 +1074,7 @@ There are two copies on disk:
 # dashboards
 .\.venv\Scripts\python.exe -m streamlit run dashboard/app.py
 .\.venv\Scripts\python.exe -m streamlit run dashboard/monitor.py
+.\.venv\Scripts\python.exe tools\share_monitor.py   # + phone / other laptops (read-only)
 
 # alert channels
 .\.venv\Scripts\python.exe -m software.notifications --status
@@ -1009,10 +1122,13 @@ There are two copies on disk:
 > scored with recall, precision, false alarms per hour and latency — never
 > accuracy alone, because falls are rare.
 >
-> The honest status: 122 tests pass, the simulator confirms the scripted fall
-> once and never during the bending look-alike, and all four sketches compile.
-> No board has been flashed, so there is no accuracy number yet. The next step
-> is the radar bring-up, then CSI, then two labelled sessions.
+> The honest status: 149 tests pass, the simulator confirms the scripted fall
+> once and never during the bending look-alike, and all six sketches — the
+> four ESP32-S3 sketches and both classic-ESP32 ceiling sketches (Bluetooth
+> and Wi-Fi), including the UDP relay and the GPIO 6 LED/buzzer output on
+> board B — compiled clean on 2026-12-25. Nothing has been flashed or run on
+> hardware, so there is no accuracy number yet. The next step is the radar
+> bring-up, then CSI, then two labelled sessions.
 
 ### 10 minutes
 
